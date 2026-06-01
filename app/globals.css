@@ -24,3 +24,10 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+:root {
+  --mida-primary: #0540f2;
+  --mida-deep: #0f41a6;
+  --mida-light: #618fce;
+  --mida-gray: #f2f2f2;
+}

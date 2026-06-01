@@ -1,10 +1,18 @@
-// app/layout.tsx
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+import "./globals.css";
+import { DM_Sans } from "next/font/google";
+
+const dmSans = DM_Sans({
+  subsets: ["latin"],
+});
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <html lang="es">
-      <body className="bg-[#0F0F0F] text-white min-h-screen">
-        {children}
-      </body>
+      <body className={dmSans.className}>{children}</body>
     </html>
   );
 }

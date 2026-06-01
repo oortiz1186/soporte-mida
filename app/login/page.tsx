@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { supabase } from "../lib/supabase";
 
 export default function LoginPage() {
@@ -9,15 +9,30 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [mensaje, setMensaje] = useState("");
 
+  useEffect(() => {
+    async function revisarSesion() {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (user) {
+        window.location.href = "/";
+      }
+    }
+
+    revisarSesion();
+  }, []);
+
   async function iniciarSesion(e: React.FormEvent) {
     e.preventDefault();
 
     setLoading(true);
     setMensaje("");
+    const emailLimpio = email.trim();
 
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
-        email,
+        email: emailLimpio,
         password,
       });
 
@@ -26,10 +41,10 @@ export default function LoginPage() {
         return;
       }
 
-      const { data: advisor } = await supabase
+      const { data: advisor, error: advisorError } = await supabase
         .from("advisors")
         .select("*")
-        .eq("email", email)
+        .eq("email", emailLimpio)
         .eq("active", true)
         .single();
 
@@ -48,17 +63,27 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#111827]">
-      <div className="bg-white rounded-xl shadow-xl p-8 w-full max-w-md">
-        <h1 className="text-2xl font-bold text-center text-gray-800 mb-6">
-          Soporte MIDA
-        </h1>
+    <div className="min-h-screen flex items-center justify-center bg-[#0F41A6] px-4">
+      <div className="bg-[#F2F2F2] rounded-2xl shadow-xl p-8 w-full max-w-md border border-[#618FCE]/20">
+        <div className="text-center mb-8">
+          <img
+            src="/logo-mida.svg"
+            alt="MIDA"
+            className="h-14 w-auto mx-auto mb-4"
+          />
+
+          <h1 className="text-2xl font-bold text-[#0F41A6]">Soporte MIDA</h1>
+
+          <p className="text-sm text-[#0F41A6]/70 mt-2">
+            Ingresa con tu cuenta de asesor
+          </p>
+        </div>
 
         <form onSubmit={iniciarSesion} className="space-y-4">
           <input
             type="email"
             placeholder="Correo"
-            className="w-full border rounded-lg px-4 py-3 text-black"
+            className="w-full border border-[#618FCE]/40 rounded-lg px-4 py-3 text-[#0F41A6] bg-white outline-none focus:ring-2 focus:ring-[#0540F2]"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
@@ -66,7 +91,7 @@ export default function LoginPage() {
           <input
             type="password"
             placeholder="Contraseña"
-            className="w-full border rounded-lg px-4 py-3 text-black"
+            className="w-full border border-[#618FCE]/40 rounded-lg px-4 py-3 text-[#0F41A6] bg-white outline-none focus:ring-2 focus:ring-[#0540F2]"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
@@ -74,13 +99,15 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg"
+            className="w-full bg-[#0540F2] hover:bg-[#0F41A6] text-white py-3 rounded-lg font-semibold transition"
           >
             {loading ? "Ingresando..." : "Iniciar sesión"}
           </button>
         </form>
 
-        {mensaje && <p className="mt-4 text-center text-red-500">{mensaje}</p>}
+        {mensaje && (
+          <p className="mt-4 text-center text-sm text-red-600">{mensaje}</p>
+        )}
       </div>
     </div>
   );
