@@ -5,7 +5,8 @@ import { supabase } from "./lib/supabase";
 import Navbar from "./components/Navbar";
 import DashboardCards from "./components/DashboardCards";
 import TicketsTable from "./components/TicketsTable";
-import NewTicketButton from "./components/NewTicketButton";
+import TicketToolbar from "./components/TicketToolbar";
+import NewTicketForm from "./components/NewTicketForm";
 
 export default function HomePage() {
   const [loading, setLoading] = useState(true);
@@ -81,7 +82,16 @@ export default function HomePage() {
           enProceso={enProceso}
           cerrados={cerrados}
         />
-        <NewTicketButton onClick={() => setShowForm(true)} />
+        <TicketToolbar
+          onNewTicket={() => setShowForm(true)}
+          onRefresh={() => window.location.reload()}
+        />
+        {showForm && (
+          <NewTicketForm
+            onClose={() => setShowForm(false)}
+            onCreated={() => window.location.reload()}
+          />
+        )}
         <TicketsTable tickets={tickets} />
       </div>
     </div>

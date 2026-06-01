@@ -1,9 +1,18 @@
 import "./globals.css";
 import { DM_Sans } from "next/font/google";
+import type { Metadata } from "next";
+import { infoEmpresa } from "../app/components/config/empresa";
 
 const dmSans = DM_Sans({
   subsets: ["latin"],
 });
+
+export const metadata: Metadata = {
+  metadataBase: new URL(infoEmpresa.dominio),
+  title: "Soporte MIDA",
+  description:
+    "MIDA",
+};
 
 export default function RootLayout({
   children,
