@@ -115,6 +115,8 @@ export default function HomePage() {
               await cargarTickets();
               setShowForm(false);
             }}
+            advisorName={advisor?.name}
+            advisorUserId={advisor?.user_id}
           />
         )}
 

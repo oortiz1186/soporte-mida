@@ -6,9 +6,16 @@ import { supabase } from "../lib/supabase";
 type Props = {
   onClose: () => void;
   onCreated: () => void;
+  advisorName?: string;
+  advisorUserId?: string;
 };
 
-export default function NewTicketForm({ onClose, onCreated }: Props) {
+export default function NewTicketForm({
+  onClose,
+  onCreated,
+  advisorName,
+  advisorUserId,
+}: Props) {
   const [companyName, setCompanyName] = useState("");
   const [contactPerson, setContactPerson] = useState("");
   const [clientPhone, setClientPhone] = useState("");
@@ -41,6 +48,8 @@ export default function NewTicketForm({ onClose, onCreated }: Props) {
         contact_channel: contactChannel,
         priority,
         status_id: 1,
+        user_id: advisorUserId || null,
+        assigned_by: advisorName || null,
       },
     ]);
 
