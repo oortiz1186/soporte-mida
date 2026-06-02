@@ -16,6 +16,32 @@ export default function HomePage() {
   const [enProceso, setEnProceso] = useState(0);
   const [cerrados, setCerrados] = useState(0);
   const [showForm, setShowForm] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  async function cargarTickets() {
+    setRefreshing(true);
+
+    const { data: ticketsData, error } = await supabase
+      .from("tickets")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(20);
+
+    if (error) {
+      console.error(error.message);
+      setRefreshing(false);
+      return;
+    }
+
+    const lista = ticketsData || [];
+
+    setTickets(lista);
+    setAbiertos(lista.filter((t) => t.status_id === 1).length);
+    setEnProceso(lista.filter((t) => t.status_id === 2).length);
+    setCerrados(lista.filter((t) => t.status_id === 3).length);
+
+    setRefreshing(false);
+  }
 
   useEffect(() => {
     async function validarSesion() {
@@ -42,18 +68,7 @@ export default function HomePage() {
       }
 
       setAdvisor(data);
-      const { data: ticketsData } = await supabase
-        .from("tickets")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(20);
-
-      setTickets(ticketsData || []);
-      setAbiertos((ticketsData || []).filter((t) => t.status_id === 1).length);
-
-      setEnProceso((ticketsData || []).filter((t) => t.status_id === 2).length);
-
-      setCerrados((ticketsData || []).filter((t) => t.status_id === 3).length);
+      await cargarTickets();
       setLoading(false);
     }
 
@@ -74,24 +89,35 @@ export default function HomePage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0F41A6] text-white p-8">
+    <div className="min-h-screen bg-[#0F41A6] text-white px-3 py-4 md:p-8">
       <div className="max-w-7xl mx-auto">
         <Navbar advisorName={advisor?.name} onLogout={cerrarSesion} />
+
         <DashboardCards
           abiertos={abiertos}
           enProceso={enProceso}
           cerrados={cerrados}
         />
+
         <TicketToolbar
           onNewTicket={() => setShowForm(true)}
-          onRefresh={() => window.location.reload()}
+          onRefresh={cargarTickets}
         />
+
+        {refreshing && (
+          <p className="text-sm text-white/80 mt-3">Actualizando tickets...</p>
+        )}
+
         {showForm && (
           <NewTicketForm
             onClose={() => setShowForm(false)}
-            onCreated={() => window.location.reload()}
+            onCreated={async () => {
+              await cargarTickets();
+              setShowForm(false);
+            }}
           />
         )}
+
         <TicketsTable tickets={tickets} />
       </div>
     </div>
