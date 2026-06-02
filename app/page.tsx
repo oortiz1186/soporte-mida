@@ -110,7 +110,9 @@ export default function HomePage() {
       priorityFilter === "todas" || ticket.priority === priorityFilter;
 
     const matchesOwner =
-      ticketView === "todos" || ticket.user_id === advisor?.user_id;
+      advisor?.role === "admin"
+        ? ticketView === "todos" || ticket.user_id === advisor?.user_id
+        : ticket.user_id === advisor?.user_id;
 
     return matchesSearch && matchesStatus && matchesPriority && matchesOwner;
   });
@@ -168,16 +170,7 @@ export default function HomePage() {
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full border border-[#618FCE]/40 rounded-lg p-3 text-[#0F41A6] bg-white outline-none focus:ring-2 focus:ring-[#0540F2]"
             />
-
-            <select
-              value={ticketView}
-              onChange={(e) => setTicketView(e.target.value)}
-              className="w-full border border-[#618FCE]/40 rounded-lg p-3 text-[#0F41A6] bg-white outline-none focus:ring-2 focus:ring-[#0540F2]"
-            >
-              <option value="todos">Todos los tickets</option>
-              <option value="mios">Mis tickets</option>
-            </select>
-
+            value={ticketView}
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
@@ -188,7 +181,6 @@ export default function HomePage() {
               <option value="2">En proceso</option>
               <option value="3">Cerrados</option>
             </select>
-
             <select
               value={priorityFilter}
               onChange={(e) => setPriorityFilter(e.target.value)}
