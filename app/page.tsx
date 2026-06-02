@@ -10,6 +10,9 @@ import NewTicketForm from "./components/NewTicketForm";
 import TicketDetailModal from "./components/TicketDetailModal";
 
 export default function HomePage() {
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState("todos");
+  const [priorityFilter, setPriorityFilter] = useState("todas");
   const [loading, setLoading] = useState(true);
   const [advisor, setAdvisor] = useState<any>(null);
   const [tickets, setTickets] = useState<any[]>([]);
@@ -82,6 +85,26 @@ export default function HomePage() {
     window.location.href = "/login";
   }
 
+  const filteredTickets = tickets.filter((ticket) => {
+    const search = searchTerm.toLowerCase();
+
+    const matchesSearch =
+      ticket.ticket_number?.toLowerCase().includes(search) ||
+      ticket.company_name?.toLowerCase().includes(search) ||
+      ticket.client_name?.toLowerCase().includes(search) ||
+      ticket.contact_person?.toLowerCase().includes(search) ||
+      ticket.system_contpaqi?.toLowerCase().includes(search) ||
+      ticket.subject?.toLowerCase().includes(search);
+
+    const matchesStatus =
+      statusFilter === "todos" || String(ticket.status_id) === statusFilter;
+
+    const matchesPriority =
+      priorityFilter === "todas" || ticket.priority === priorityFilter;
+
+    return matchesSearch && matchesStatus && matchesPriority;
+  });
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#0F41A6] text-white">
@@ -122,8 +145,51 @@ export default function HomePage() {
           />
         )}
 
+        <div className="bg-[#F2F2F2] rounded-xl shadow-lg p-4 md:p-6 mt-6 border border-[#618FCE]/20">
+          <h2 className="text-lg font-bold text-[#0F41A6] mb-4">
+            Buscar y filtrar tickets
+          </h2>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <input
+              type="text"
+              placeholder="Buscar por folio, empresa, contacto, sistema o asunto"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full border border-[#618FCE]/40 rounded-lg p-3 text-[#0F41A6] bg-white outline-none focus:ring-2 focus:ring-[#0540F2]"
+            />
+
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="w-full border border-[#618FCE]/40 rounded-lg p-3 text-[#0F41A6] bg-white outline-none focus:ring-2 focus:ring-[#0540F2]"
+            >
+              <option value="todos">Todos los estatus</option>
+              <option value="1">Abiertos</option>
+              <option value="2">En proceso</option>
+              <option value="3">Cerrados</option>
+            </select>
+
+            <select
+              value={priorityFilter}
+              onChange={(e) => setPriorityFilter(e.target.value)}
+              className="w-full border border-[#618FCE]/40 rounded-lg p-3 text-[#0F41A6] bg-white outline-none focus:ring-2 focus:ring-[#0540F2]"
+            >
+              <option value="todas">Todas las prioridades</option>
+              <option value="Baja">Baja</option>
+              <option value="Media">Media</option>
+              <option value="Alta">Alta</option>
+              <option value="Urgente">Urgente</option>
+            </select>
+          </div>
+
+          <p className="text-sm text-[#0F41A6]/70 mt-4">
+            Mostrando {filteredTickets.length} de {tickets.length} tickets.
+          </p>
+        </div>
+
         <TicketsTable
-          tickets={tickets}
+          tickets={filteredTickets}
           onSelectTicket={(ticket) => setSelectedTicket(ticket)}
         />
         {selectedTicket && (
