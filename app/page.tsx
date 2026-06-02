@@ -22,6 +22,7 @@ export default function HomePage() {
   const [showForm, setShowForm] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedTicket, setSelectedTicket] = useState<any>(null);
+  const [ticketView, setTicketView] = useState("todos");
 
   async function cargarTickets() {
     setRefreshing(true);
@@ -102,7 +103,10 @@ export default function HomePage() {
     const matchesPriority =
       priorityFilter === "todas" || ticket.priority === priorityFilter;
 
-    return matchesSearch && matchesStatus && matchesPriority;
+    const matchesOwner =
+      ticketView === "todos" || ticket.user_id === advisor?.user_id;
+
+    return matchesSearch && matchesStatus && matchesPriority && matchesOwner;
   });
 
   if (loading) {
@@ -150,7 +154,7 @@ export default function HomePage() {
             Buscar y filtrar tickets
           </h2>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <input
               type="text"
               placeholder="Buscar por folio, empresa, contacto, sistema o asunto"
@@ -158,6 +162,15 @@ export default function HomePage() {
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full border border-[#618FCE]/40 rounded-lg p-3 text-[#0F41A6] bg-white outline-none focus:ring-2 focus:ring-[#0540F2]"
             />
+
+            <select
+              value={ticketView}
+              onChange={(e) => setTicketView(e.target.value)}
+              className="w-full border border-[#618FCE]/40 rounded-lg p-3 text-[#0F41A6] bg-white outline-none focus:ring-2 focus:ring-[#0540F2]"
+            >
+              <option value="todos">Todos los tickets</option>
+              <option value="mios">Mis tickets</option>
+            </select>
 
             <select
               value={statusFilter}
@@ -192,6 +205,7 @@ export default function HomePage() {
               setSearchTerm("");
               setStatusFilter("todos");
               setPriorityFilter("todas");
+              setTicketView("todos");
             }}
             className="mt-4 bg-white text-[#0F41A6] border border-[#618FCE]/40 hover:bg-[#F2F2F2] px-4 py-2 rounded-lg font-semibold transition"
           >
@@ -206,6 +220,8 @@ export default function HomePage() {
         {selectedTicket && (
           <TicketDetailModal
             ticket={selectedTicket}
+            advisorName={advisor?.name}
+            advisorUserId={advisor?.user_id}
             onClose={() => setSelectedTicket(null)}
             onUpdated={async () => {
               await cargarTickets();

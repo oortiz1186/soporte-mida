@@ -23,14 +23,26 @@ type Ticket = {
   created_at?: string | null;
 };
 
+type TicketComment = {
+  id: number;
+  content: string;
+  is_internal?: boolean | null;
+  advisor_name?: string | null;
+  created_at?: string | null;
+};
+
 type Props = {
   ticket: Ticket;
+  advisorName?: string;
+  advisorUserId?: string;
   onClose: () => void;
   onUpdated: () => void;
 };
 
 export default function TicketDetailModal({
   ticket,
+  advisorName,
+  advisorUserId,
   onClose,
   onUpdated,
 }: Props) {
@@ -39,6 +51,10 @@ export default function TicketDetailModal({
   const [observations, setObservations] = useState(ticket.observations || "");
   const [statusId, setStatusId] = useState(ticket.status_id || 1);
   const [saving, setSaving] = useState(false);
+  const [comments, setComments] = useState<TicketComment[]>([]);
+  const [newComment, setNewComment] = useState("");
+  const [loadingComments, setLoadingComments] = useState(false);
+  const [savingComment, setSavingComment] = useState(false);
 
   useEffect(() => {
     window.history.pushState({ modal: true }, "", window.location.href);
@@ -102,6 +118,58 @@ export default function TicketDetailModal({
 
     onUpdated();
     onClose();
+  }
+
+  async function cargarComentarios() {
+    setLoadingComments(true);
+
+    const { data, error } = await supabase
+      .from("ticket_comments")
+      .select("*")
+      .eq("ticket_id", ticket.id)
+      .order("created_at", { ascending: false });
+
+    setLoadingComments(false);
+
+    if (error) {
+      console.error(error.message);
+      return;
+    }
+
+    setComments(data || []);
+  }
+
+  useEffect(() => {
+    cargarComentarios();
+  }, [ticket.id]);
+
+  async function agregarComentario() {
+    if (!newComment.trim()) {
+      alert("Escribe un comentario.");
+      return;
+    }
+
+    setSavingComment(true);
+
+    const { error } = await supabase.from("ticket_comments").insert([
+      {
+        ticket_id: ticket.id,
+        content: newComment.trim(),
+        is_internal: true,
+        advisor_name: advisorName || null,
+        user_id: advisorUserId || null,
+      },
+    ]);
+
+    setSavingComment(false);
+
+    if (error) {
+      alert(error.message);
+      return;
+    }
+
+    setNewComment("");
+    await cargarComentarios();
   }
 
   return (
@@ -219,6 +287,70 @@ export default function TicketDetailModal({
                   onChange={(e) => setObservations(e.target.value)}
                   className="w-full border border-[#618FCE]/40 rounded-lg p-3 bg-white outline-none focus:ring-2 focus:ring-[#0540F2]"
                 />
+              </div>
+            </div>
+          </section>
+
+          <section className="bg-white rounded-xl p-4 border border-[#618FCE]/20">
+            <h3 className="font-bold mb-3">Comentarios del ticket</h3>
+
+            <div className="space-y-3">
+              <textarea
+                rows={3}
+                value={newComment}
+                onChange={(e) => setNewComment(e.target.value)}
+                placeholder="Agregar comentario o avance del ticket"
+                className="w-full border border-[#618FCE]/40 rounded-lg p-3 bg-white outline-none focus:ring-2 focus:ring-[#0540F2]"
+              />
+
+              <button
+                type="button"
+                onClick={agregarComentario}
+                disabled={savingComment}
+                className="bg-[#0540F2] hover:bg-[#0F41A6] text-white px-5 py-3 rounded-lg font-semibold transition disabled:opacity-60"
+              >
+                {savingComment ? "Agregando..." : "Agregar comentario"}
+              </button>
+            </div>
+
+            <div className="mt-6 border-t border-[#618FCE]/20 pt-4">
+              <h4 className="font-bold mb-3">Historial</h4>
+
+              {loadingComments && (
+                <p className="text-sm text-[#0F41A6]/70">
+                  Cargando comentarios...
+                </p>
+              )}
+
+              {!loadingComments && comments.length === 0 && (
+                <p className="text-sm text-[#0F41A6]/70">
+                  Aún no hay comentarios para este ticket.
+                </p>
+              )}
+
+              <div className="space-y-3">
+                {comments.map((comment) => (
+                  <div
+                    key={comment.id}
+                    className="bg-[#F2F2F2] rounded-lg p-3 border border-[#618FCE]/20"
+                  >
+                    <div className="flex flex-col md:flex-row md:justify-between gap-1 mb-2">
+                      <p className="font-semibold">
+                        {comment.advisor_name || "Asesor"}
+                      </p>
+
+                      <p className="text-xs text-[#0F41A6]/60">
+                        {comment.created_at
+                          ? new Date(comment.created_at).toLocaleString()
+                          : ""}
+                      </p>
+                    </div>
+
+                    <p className="text-sm whitespace-pre-line">
+                      {comment.content}
+                    </p>
+                  </div>
+                ))}
               </div>
             </div>
           </section>
