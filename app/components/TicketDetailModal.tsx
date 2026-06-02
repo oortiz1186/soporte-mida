@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 
 type Ticket = {
@@ -39,6 +39,20 @@ export default function TicketDetailModal({
   const [observations, setObservations] = useState(ticket.observations || "");
   const [statusId, setStatusId] = useState(ticket.status_id || 1);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    window.history.pushState({ modal: true }, "", window.location.href);
+
+    const handlePopState = () => {
+      onClose();
+    };
+
+    window.addEventListener("popstate", handlePopState);
+
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, [onClose]);
 
   async function guardarCambios() {
     setSaving(true);
