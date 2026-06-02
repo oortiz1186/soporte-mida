@@ -7,6 +7,7 @@ import DashboardCards from "./components/DashboardCards";
 import TicketsTable from "./components/TicketsTable";
 import TicketToolbar from "./components/TicketToolbar";
 import NewTicketForm from "./components/NewTicketForm";
+import TicketDetailModal from "./components/TicketDetailModal";
 
 export default function HomePage() {
   const [loading, setLoading] = useState(true);
@@ -17,6 +18,7 @@ export default function HomePage() {
   const [cerrados, setCerrados] = useState(0);
   const [showForm, setShowForm] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [selectedTicket, setSelectedTicket] = useState<any>(null);
 
   async function cargarTickets() {
     setRefreshing(true);
@@ -120,7 +122,20 @@ export default function HomePage() {
           />
         )}
 
-        <TicketsTable tickets={tickets} />
+        <TicketsTable
+          tickets={tickets}
+          onSelectTicket={(ticket) => setSelectedTicket(ticket)}
+        />
+        {selectedTicket && (
+          <TicketDetailModal
+            ticket={selectedTicket}
+            onClose={() => setSelectedTicket(null)}
+            onUpdated={async () => {
+              await cargarTickets();
+              setSelectedTicket(null);
+            }}
+          />
+        )}
       </div>
     </div>
   );

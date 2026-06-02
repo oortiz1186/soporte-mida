@@ -13,6 +13,7 @@ type Ticket = {
 
 type Props = {
   tickets: Ticket[];
+  onSelectTicket: (ticket: Ticket) => void;
 };
 
 function getStatusLabel(statusId?: number | null) {
@@ -38,7 +39,7 @@ function getStatusClass(statusId?: number | null) {
   return "bg-gray-100 text-gray-700 border-gray-200";
 }
 
-export default function TicketsTable({ tickets }: Props) {
+export default function TicketsTable({ tickets, onSelectTicket }: Props) {
   return (
     <div className="bg-[#F2F2F2] rounded-xl shadow-lg p-4 md:p-6 mt-6 border border-[#618FCE]/20">
       <h2 className="text-xl font-bold text-[#0F41A6] mb-4">
@@ -75,27 +76,19 @@ export default function TicketsTable({ tickets }: Props) {
                 <td className="py-3 px-4 font-medium">
                   {ticket.company_name || ticket.client_name || "-"}
                 </td>
-                <td className="py-3 px-4">
-                  {ticket.system_contpaqi || "-"}
-                </td>
-                <td className="py-3 px-4">
-                  {ticket.subject || "-"}
-                </td>
-                <td className="py-3 px-4">
-                  {ticket.priority || "-"}
-                </td>
+                <td className="py-3 px-4">{ticket.system_contpaqi || "-"}</td>
+                <td className="py-3 px-4">{ticket.subject || "-"}</td>
+                <td className="py-3 px-4">{ticket.priority || "-"}</td>
                 <td className="py-3 px-4">
                   <span
                     className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${getStatusClass(
-                      ticket.status_id
+                      ticket.status_id,
                     )}`}
                   >
                     {getStatusLabel(ticket.status_id)}
                   </span>
                 </td>
-                <td className="py-3 px-4">
-                  {ticket.assigned_by || "-"}
-                </td>
+                <td className="py-3 px-4">{ticket.assigned_by || "-"}</td>
                 <td className="py-3 px-4">
                   {ticket.created_at
                     ? new Date(ticket.created_at).toLocaleDateString()
@@ -104,6 +97,7 @@ export default function TicketsTable({ tickets }: Props) {
                 <td className="py-3 px-4">
                   <button
                     type="button"
+                    onClick={() => onSelectTicket(ticket)}
                     className="bg-[#0540F2] hover:bg-[#0F41A6] text-white px-3 py-2 rounded-lg text-sm font-semibold transition"
                   >
                     Atender
@@ -114,10 +108,7 @@ export default function TicketsTable({ tickets }: Props) {
 
             {tickets.length === 0 && (
               <tr>
-                <td
-                  colSpan={9}
-                  className="py-6 text-center text-[#0F41A6]/70"
-                >
+                <td colSpan={9} className="py-6 text-center text-[#0F41A6]/70">
                   No hay tickets registrados.
                 </td>
               </tr>
@@ -144,7 +135,7 @@ export default function TicketsTable({ tickets }: Props) {
 
               <span
                 className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold whitespace-nowrap ${getStatusClass(
-                  ticket.status_id
+                  ticket.status_id,
                 )}`}
               >
                 {getStatusLabel(ticket.status_id)}
@@ -178,6 +169,7 @@ export default function TicketsTable({ tickets }: Props) {
 
             <button
               type="button"
+              onClick={() => onSelectTicket(ticket)}
               className="mt-4 w-full bg-[#0540F2] hover:bg-[#0F41A6] text-white px-3 py-2 rounded-lg text-sm font-semibold transition"
             >
               Atender
