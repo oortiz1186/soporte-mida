@@ -31,6 +31,14 @@ type TicketComment = {
   created_at?: string | null;
 };
 
+type TicketActivity = {
+  id: number;
+  activity_type: string;
+  description?: string | null;
+  advisor_name?: string | null;
+  created_at?: string | null;
+};
+
 type Props = {
   ticket: Ticket;
   advisorName?: string;
@@ -55,6 +63,8 @@ export default function TicketDetailModal({
   const [newComment, setNewComment] = useState("");
   const [loadingComments, setLoadingComments] = useState(false);
   const [savingComment, setSavingComment] = useState(false);
+  const [activities, setActivities] = useState<TicketActivity[]>([]);
+  const [loadingActivities, setLoadingActivities] = useState(false);
 
   useEffect(() => {
     window.history.pushState({ modal: true }, "", window.location.href);
@@ -91,6 +101,26 @@ export default function TicketDetailModal({
       return;
     }
 
+    if (ticket.status_id !== statusId) {
+      const statusLabels: Record<number, string> = {
+        1: "Abierto",
+        2: "En proceso",
+        3: "Cerrado",
+      };
+
+      await supabase.from("ticket_activity").insert([
+        {
+          ticket_id: ticket.id,
+          activity_type: "status_changed",
+          description: `Estatus cambiado de ${
+            statusLabels[ticket.status_id || 1]
+          } a ${statusLabels[statusId]}`,
+          advisor_name: advisorName || null,
+          user_id: advisorUserId || null,
+        },
+      ]);
+    }
+
     onUpdated();
     onClose();
   }
@@ -116,6 +146,16 @@ export default function TicketDetailModal({
       return;
     }
 
+    await supabase.from("ticket_activity").insert([
+      {
+        ticket_id: ticket.id,
+        activity_type: "ticket_closed",
+        description: "Ticket cerrado",
+        advisor_name: advisorName || null,
+        user_id: advisorUserId || null,
+      },
+    ]);
+
     onUpdated();
     onClose();
   }
@@ -139,8 +179,28 @@ export default function TicketDetailModal({
     setComments(data || []);
   }
 
+  async function cargarActividades() {
+    setLoadingActivities(true);
+
+    const { data, error } = await supabase
+      .from("ticket_activity")
+      .select("*")
+      .eq("ticket_id", ticket.id)
+      .order("created_at", { ascending: false });
+
+    setLoadingActivities(false);
+
+    if (error) {
+      console.error(error.message);
+      return;
+    }
+
+    setActivities(data || []);
+  }
+
   useEffect(() => {
     cargarComentarios();
+    cargarActividades();
   }, [ticket.id]);
 
   async function agregarComentario() {
@@ -168,8 +228,42 @@ export default function TicketDetailModal({
       return;
     }
 
+    await supabase.from("ticket_activity").insert([
+      {
+        ticket_id: ticket.id,
+        activity_type: "comment_added",
+        description: `Comentario agregado: ${newComment.trim()}`,
+        advisor_name: advisorName || null,
+        user_id: advisorUserId || null,
+      },
+    ]);
+
     setNewComment("");
     await cargarComentarios();
+    await cargarActividades();
+  }
+
+  function getActivityIcon(type: string) {
+    if (type === "comment_added") return "💬";
+    if (type === "status_changed") return "🔄";
+    if (type === "ticket_closed") return "✅";
+    return "📝";
+  }
+
+  function getActivityClass(type: string) {
+    if (type === "comment_added") {
+      return "bg-blue-50 border-blue-200";
+    }
+
+    if (type === "status_changed") {
+      return "bg-yellow-50 border-yellow-200";
+    }
+
+    if (type === "ticket_closed") {
+      return "bg-green-50 border-green-200";
+    }
+
+    return "bg-[#F2F2F2] border-[#618FCE]/20";
   }
 
   return (
@@ -186,11 +280,11 @@ export default function TicketDetailModal({
           </div>
 
           <button
-            type="button"
             onClick={onClose}
-            className="bg-white border border-[#618FCE]/40 px-4 py-2 rounded-lg font-semibold hover:bg-[#F2F2F2]"
+            className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-100 transition text-[#0F41A6] text-2xl font-semibold"
+            aria-label="Cerrar"
           >
-            Cerrar
+            ×
           </button>
         </div>
 
@@ -314,7 +408,7 @@ export default function TicketDetailModal({
             </div>
 
             <div className="mt-6 border-t border-[#618FCE]/20 pt-4">
-              <h4 className="font-bold mb-3">Historial</h4>
+              <h4 className="font-bold mb-3">Comentarios</h4>
 
               {loadingComments && (
                 <p className="text-sm text-[#0F41A6]/70">
@@ -355,7 +449,56 @@ export default function TicketDetailModal({
             </div>
           </section>
 
+          <section className="bg-white rounded-xl p-4 border border-[#618FCE]/20">
+            <h3 className="font-bold mb-3">Historial del ticket</h3>
+
+            {loadingActivities && (
+              <p className="text-sm text-[#0F41A6]/70">Cargando actividad...</p>
+            )}
+
+            {!loadingActivities && activities.length === 0 && (
+              <p className="text-sm text-[#0F41A6]/70">
+                Aún no hay actividad registrada para este ticket.
+              </p>
+            )}
+
+            <div className="space-y-3">
+              {activities.map((activity) => (
+                <div
+                  key={activity.id}
+                  className={`rounded-lg p-3 border ${getActivityClass(activity.activity_type)}`}
+                >
+                  <div className="flex flex-col md:flex-row md:justify-between gap-1 mb-2">
+                    <p className="font-semibold">
+                      {activity.advisor_name || "Sistema"}
+                    </p>
+
+                    <p className="text-xs text-[#0F41A6]/60">
+                      {activity.created_at
+                        ? new Date(activity.created_at).toLocaleString()
+                        : ""}
+                    </p>
+                  </div>
+
+                  <p className="text-sm whitespace-pre-line">
+                    <span className="mr-2">
+                      {getActivityIcon(activity.activity_type)}
+                    </span>
+                    {activity.description || activity.activity_type}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+
           <div className="flex flex-col md:flex-row gap-3 justify-end">
+            <button
+              type="button"
+              onClick={onClose}
+              className="bg-white text-[#0F41A6] border border-[#618FCE]/40 hover:bg-[#F2F2F2] px-5 py-3 rounded-lg font-semibold transition"
+            >
+              Cancelar
+            </button>
             <button
               type="button"
               onClick={guardarCambios}

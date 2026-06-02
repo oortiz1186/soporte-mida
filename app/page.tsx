@@ -23,6 +23,10 @@ export default function HomePage() {
   const [refreshing, setRefreshing] = useState(false);
   const [selectedTicket, setSelectedTicket] = useState<any>(null);
   const [ticketView, setTicketView] = useState("todos");
+  const [totalTickets, setTotalTickets] = useState(0);
+  const [urgentes, setUrgentes] = useState(0);
+  const [altaPrioridad, setAltaPrioridad] = useState(0);
+  const [ticketsHoy, setTicketsHoy] = useState(0);
 
   async function cargarTickets(currentAdvisor = advisor) {
     setRefreshing(true);
@@ -37,6 +41,8 @@ export default function HomePage() {
       query = query.eq("user_id", currentAdvisor?.user_id);
     }
 
+    console.log("ROL:", currentAdvisor?.role);
+    console.log("USER_ID:", currentAdvisor?.user_id);
     const { data: ticketsData, error } = await query;
 
     if (error) {
@@ -46,11 +52,23 @@ export default function HomePage() {
     }
 
     const lista = ticketsData || [];
+    console.log("TICKETS CARGADOS:", lista.length);
+    console.log(lista);
+
+    const hoy = new Date().toDateString();
 
     setTickets(lista);
+    setTotalTickets(lista.length);
     setAbiertos(lista.filter((t) => t.status_id === 1).length);
     setEnProceso(lista.filter((t) => t.status_id === 2).length);
     setCerrados(lista.filter((t) => t.status_id === 3).length);
+    setUrgentes(lista.filter((t) => t.priority === "Urgente").length);
+    setAltaPrioridad(lista.filter((t) => t.priority === "Alta").length);
+    setTicketsHoy(
+      lista.filter((t) =>
+        t.created_at ? new Date(t.created_at).toDateString() === hoy : false,
+      ).length,
+    );
 
     setRefreshing(false);
   }
@@ -80,6 +98,7 @@ export default function HomePage() {
       }
 
       setAdvisor(data);
+      console.log("ASESOR ACTUAL:", data);
       await cargarTickets(data);
       setLoading(false);
     }
@@ -134,6 +153,10 @@ export default function HomePage() {
           abiertos={abiertos}
           enProceso={enProceso}
           cerrados={cerrados}
+          total={totalTickets}
+          urgentes={urgentes}
+          altaPrioridad={altaPrioridad}
+          ticketsHoy={ticketsHoy}
         />
 
         <TicketToolbar
@@ -170,7 +193,17 @@ export default function HomePage() {
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full border border-[#618FCE]/40 rounded-lg p-3 text-[#0F41A6] bg-white outline-none focus:ring-2 focus:ring-[#0540F2]"
             />
-            value={ticketView}
+
+            {advisor?.role === "admin" && (
+              <select
+                value={ticketView}
+                onChange={(e) => setTicketView(e.target.value)}
+                className="w-full border border-[#618FCE]/40 rounded-lg p-3 text-[#0F41A6] bg-white outline-none focus:ring-2 focus:ring-[#0540F2]"
+              >
+                <option value="todos">Todos los tickets</option>
+                <option value="mios">Mis tickets</option>
+              </select>
+            )}
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
