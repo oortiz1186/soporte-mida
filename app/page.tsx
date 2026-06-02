@@ -186,6 +186,17 @@ export default function HomePage() {
           <p className="text-sm text-[#0F41A6]/70 mt-4">
             Mostrando {filteredTickets.length} de {tickets.length} tickets.
           </p>
+          <button
+            type="button"
+            onClick={() => {
+              setSearchTerm("");
+              setStatusFilter("todos");
+              setPriorityFilter("todas");
+            }}
+            className="mt-4 bg-white text-[#0F41A6] border border-[#618FCE]/40 hover:bg-[#F2F2F2] px-4 py-2 rounded-lg font-semibold transition"
+          >
+            Limpiar filtros
+          </button>
         </div>
 
         <TicketsTable
