@@ -24,14 +24,20 @@ export default function HomePage() {
   const [selectedTicket, setSelectedTicket] = useState<any>(null);
   const [ticketView, setTicketView] = useState("todos");
 
-  async function cargarTickets() {
+  async function cargarTickets(currentAdvisor = advisor) {
     setRefreshing(true);
 
-    const { data: ticketsData, error } = await supabase
+    let query = supabase
       .from("tickets")
       .select("*")
       .order("created_at", { ascending: false })
-      .limit(20);
+      .limit(50);
+
+    if (currentAdvisor?.role !== "admin") {
+      query = query.eq("user_id", currentAdvisor?.user_id);
+    }
+
+    const { data: ticketsData, error } = await query;
 
     if (error) {
       console.error(error.message);
@@ -74,7 +80,7 @@ export default function HomePage() {
       }
 
       setAdvisor(data);
-      await cargarTickets();
+      await cargarTickets(data);
       setLoading(false);
     }
 
