@@ -16,14 +16,14 @@ export default function TicketToolbar({ onNewTicket, onRefresh }: Props) {
       <div className="flex gap-3">
         <button
           onClick={onRefresh}
-          className="bg-white text-[#0F41A6] border border-[#618FCE]/40 hover:bg-[#F2F2F2] px-4 py-2 rounded-lg font-semibold transition"
+          className="bg-white text-[#0F41A6] border border-[#618FCE]/40 hover:bg-[#F2F2F2] px-4 py-2 rounded-lg font-semibold transition w-full md:w-auto"
         >
           Actualizar
         </button>
 
         <button
           onClick={onNewTicket}
-          className="bg-[#0540F2] hover:bg-[#0F41A6] text-white px-4 py-2 rounded-lg font-semibold transition"
+          className="bg-[#0540F2] hover:bg-[#0F41A6] text-white px-4 py-2 rounded-lg font-semibold transition w-full md:w-auto"
         >
           + Nuevo Ticket
         </button>

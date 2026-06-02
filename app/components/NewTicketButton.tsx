@@ -7,9 +7,9 @@ export default function NewTicketButton({ onClick }: Props) {
     <div className="flex justify-end my-6">
       <button
         onClick={onClick}
-        className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-lg font-semibold"
+        className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-lg font-semibold w-full md:w-auto"
       >
-        + Nuevo Ticket
+        + Nuevo TicketAA
       </button>
     </div>
   );

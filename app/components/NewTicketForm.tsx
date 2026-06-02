@@ -171,7 +171,7 @@ export default function NewTicketForm({ onClose, onCreated }: Props) {
           <button
             type="submit"
             disabled={saving}
-            className="bg-[#0540F2] hover:bg-[#0F41A6] text-white px-5 py-3 rounded-lg font-semibold transition disabled:opacity-60"
+            className="bg-[#0540F2] hover:bg-[#0F41A6] text-white px-5 py-3 rounded-lg font-semibold transition disabled:opacity-60 w-full md:w-auto"
           >
             {saving ? "Guardando..." : "Guardar Ticket"}
           </button>
@@ -179,7 +179,7 @@ export default function NewTicketForm({ onClose, onCreated }: Props) {
           <button
             type="button"
             onClick={onClose}
-            className="bg-white text-[#0F41A6] border border-[#618FCE]/40 px-5 py-3 rounded-lg font-semibold"
+            className="bg-white text-[#0F41A6] border border-[#618FCE]/40 px-5 py-3 rounded-lg font-semibold w-full md:w-auto"
           >
             Cancelar
           </button>
