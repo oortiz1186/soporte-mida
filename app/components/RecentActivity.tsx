@@ -4,6 +4,7 @@ type Activity = {
   description?: string | null;
   advisor_name?: string | null;
   created_at?: string | null;
+  ticket_number?: string | null;
 };
 
 type Props = {
@@ -43,6 +44,11 @@ export default function RecentActivity({ activities }: Props) {
 
               <div className="flex-1">
                 <p className="text-sm font-semibold">
+                  {activity.ticket_number && (
+                    <span className="text-[#0540F2] font-bold">
+                      {activity.ticket_number} -{" "}
+                    </span>
+                  )}
                   {activity.description || activity.activity_type}
                 </p>
 

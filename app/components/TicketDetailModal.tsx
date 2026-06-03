@@ -111,6 +111,7 @@ export default function TicketDetailModal({
       await supabase.from("ticket_activity").insert([
         {
           ticket_id: ticket.id,
+          ticket_number: ticket.ticket_number || null,
           activity_type: "status_changed",
           description: `Estatus cambiado de ${
             statusLabels[ticket.status_id || 1]
@@ -149,6 +150,7 @@ export default function TicketDetailModal({
     await supabase.from("ticket_activity").insert([
       {
         ticket_id: ticket.id,
+        ticket_number: ticket.ticket_number || null,
         activity_type: "ticket_closed",
         description: "Ticket cerrado",
         advisor_name: advisorName || null,
@@ -245,6 +247,7 @@ export default function TicketDetailModal({
     await supabase.from("ticket_activity").insert([
       {
         ticket_id: ticket.id,
+        ticket_number: ticket.ticket_number || null,
         activity_type: "comment_added",
         description: `Comentario agregado: ${newComment.trim()}`,
         advisor_name: advisorName || null,
