@@ -3,29 +3,36 @@ type NavbarProps = {
   onLogout: () => void;
 };
 
-export default function Navbar({ advisorName, onLogout }: NavbarProps) {
+export default function Navbar({
+  advisorName,
+  onLogout,
+}: NavbarProps) {
   return (
-    <div className="bg-white text-[#0F41A6] rounded-xl p-4 md:p-5 shadow-lg border border-[#618FCE]/20">
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+    <div className="bg-white rounded-xl p-4 shadow border border-gray-200">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
           <img
             src="/logo-mida.svg"
             alt="MIDA"
-            className="h-12 md:h-14 w-auto"
+            className="h-10 w-auto"
           />
 
           <div>
-            <h1 className="text-2xl font-bold">Soporte MIDA</h1>
+            <h2 className="font-semibold text-lg text-[#0F41A6]">
+              Bienvenido
+            </h2>
 
-            <p className="text-sm text-[#0F41A6]/70">Asesor: {advisorName}</p>
+            <p className="text-sm text-gray-500">
+              {advisorName}
+            </p>
           </div>
         </div>
 
         <button
           onClick={onLogout}
-          className="bg-[#0540F2] hover:bg-[#0F41A6] text-white px-5 py-3 rounded-lg font-semibold transition w-full md:w-auto"
+          className="bg-[#0540F2] hover:bg-[#0F41A6] text-white px-4 py-2 rounded-lg text-sm font-medium transition"
         >
-          Cerrar sesión
+          Salir
         </button>
       </div>
     </div>

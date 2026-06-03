@@ -12,6 +12,7 @@ import PriorityStats from "./components/PriorityStats";
 import AdvisorStats from "./components/AdvisorStats";
 import ExportTicketsButton from "./components/ExportTicketsButton";
 import RecentActivity from "./components/RecentActivity";
+import DashboardLayout from "./components/dashboard/DashboardLayout";
 
 export default function HomePage() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -33,6 +34,7 @@ export default function HomePage() {
   const [ticketsHoy, setTicketsHoy] = useState(0);
   const [bajaPrioridad, setBajaPrioridad] = useState(0);
   const [mediaPrioridad, setMediaPrioridad] = useState(0);
+  const [activeSection, setActiveSection] = useState("dashboard");
   const [recentActivities, setRecentActivities] = useState<any[]>([]);
   const [advisorStats, setAdvisorStats] = useState<
     { name: string; total: number }[]
@@ -194,152 +196,161 @@ export default function HomePage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F2F2F2] text-[#0F41A6] px-3 py-4 md:p-8">
-      <div className="max-w-7xl mx-auto space-y-6">
-        <Navbar advisorName={advisor?.name} onLogout={cerrarSesion} />
+    <DashboardLayout
+      activeSection={activeSection}
+      onSectionChange={setActiveSection}
+    >
+      <div className="text-[#0F41A6]">
+        <div className="max-w-7xl mx-auto space-y-6">
+          <Navbar advisorName={advisor?.name} onLogout={cerrarSesion} />
 
-        <DashboardCards
-          abiertos={abiertos}
-          enProceso={enProceso}
-          cerrados={cerrados}
-          total={totalTickets}
-          urgentes={urgentes}
-          altaPrioridad={altaPrioridad}
-          ticketsHoy={ticketsHoy}
-          onFilterStatus={(status) => {
-            setStatusFilter(status);
-            setSearchTerm("");
-          }}
-          onFilterPriority={(priority) => {
-            setPriorityFilter(priority);
-            setSearchTerm("");
-          }}
-          onClearFilters={() => {
-            setSearchTerm("");
-            setStatusFilter("todos");
-            setPriorityFilter("todas");
-            setTicketView("todos");
-          }}
-        />
-
-        <PriorityStats
-          baja={bajaPrioridad}
-          media={mediaPrioridad}
-          alta={altaPrioridad}
-          urgente={urgentes}
-        />
-
-        {advisor?.role === "admin" && <AdvisorStats advisors={advisorStats} />}
-
-        <RecentActivity activities={recentActivities} />
-
-        <TicketToolbar
-          onNewTicket={() => setShowForm(true)}
-          onRefresh={cargarTickets}
-        />
-
-        {refreshing && (
-          <p className="text-sm text-white/80 mt-3">Actualizando tickets...</p>
-        )}
-
-        {showForm && (
-          <NewTicketForm
-            onClose={() => setShowForm(false)}
-            onCreated={async () => {
-              await cargarTickets();
-              setShowForm(false);
+          <DashboardCards
+            abiertos={abiertos}
+            enProceso={enProceso}
+            cerrados={cerrados}
+            total={totalTickets}
+            urgentes={urgentes}
+            altaPrioridad={altaPrioridad}
+            ticketsHoy={ticketsHoy}
+            onFilterStatus={(status) => {
+              setStatusFilter(status);
+              setSearchTerm("");
             }}
-            advisorName={advisor?.name}
-            advisorUserId={advisor?.user_id}
+            onFilterPriority={(priority) => {
+              setPriorityFilter(priority);
+              setSearchTerm("");
+            }}
+            onClearFilters={() => {
+              setSearchTerm("");
+              setStatusFilter("todos");
+              setPriorityFilter("todas");
+              setTicketView("todos");
+            }}
           />
-        )}
 
-        <div className="bg-[#F2F2F2] rounded-xl shadow-lg p-4 md:p-6 mt-6 border border-[#618FCE]/20">
-          <h2 className="text-lg font-bold text-[#0F41A6] mb-4">
-            Buscar y filtrar tickets
-          </h2>
+          <PriorityStats
+            baja={bajaPrioridad}
+            media={mediaPrioridad}
+            alta={altaPrioridad}
+            urgente={urgentes}
+          />
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <input
-              type="text"
-              placeholder="Buscar por folio, empresa, contacto, sistema o asunto"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full border border-[#618FCE]/40 rounded-lg p-3 text-[#0F41A6] bg-white outline-none focus:ring-2 focus:ring-[#0540F2]"
+          {advisor?.role === "admin" && (
+            <AdvisorStats advisors={advisorStats} />
+          )}
+
+          <RecentActivity activities={recentActivities} />
+
+          <TicketToolbar
+            onNewTicket={() => setShowForm(true)}
+            onRefresh={cargarTickets}
+          />
+
+          {refreshing && (
+            <p className="text-sm text-white/80 mt-3">
+              Actualizando tickets...
+            </p>
+          )}
+
+          {showForm && (
+            <NewTicketForm
+              onClose={() => setShowForm(false)}
+              onCreated={async () => {
+                await cargarTickets();
+                setShowForm(false);
+              }}
+              advisorName={advisor?.name}
+              advisorUserId={advisor?.user_id}
             />
+          )}
 
-            {advisor?.role === "admin" && (
+          <div className="bg-[#F2F2F2] rounded-xl shadow-lg p-4 md:p-6 mt-6 border border-[#618FCE]/20">
+            <h2 className="text-lg font-bold text-[#0F41A6] mb-4">
+              Buscar y filtrar tickets
+            </h2>
+
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <input
+                type="text"
+                placeholder="Buscar por folio, empresa, contacto, sistema o asunto"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full border border-[#618FCE]/40 rounded-lg p-3 text-[#0F41A6] bg-white outline-none focus:ring-2 focus:ring-[#0540F2]"
+              />
+
+              {advisor?.role === "admin" && (
+                <select
+                  value={ticketView}
+                  onChange={(e) => setTicketView(e.target.value)}
+                  className="w-full border border-[#618FCE]/40 rounded-lg p-3 text-[#0F41A6] bg-white outline-none focus:ring-2 focus:ring-[#0540F2]"
+                >
+                  <option value="todos">Todos los tickets</option>
+                  <option value="mios">Mis tickets</option>
+                </select>
+              )}
               <select
-                value={ticketView}
-                onChange={(e) => setTicketView(e.target.value)}
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
                 className="w-full border border-[#618FCE]/40 rounded-lg p-3 text-[#0F41A6] bg-white outline-none focus:ring-2 focus:ring-[#0540F2]"
               >
-                <option value="todos">Todos los tickets</option>
-                <option value="mios">Mis tickets</option>
+                <option value="todos">Todos los estatus</option>
+                <option value="1">Abiertos</option>
+                <option value="2">En proceso</option>
+                <option value="3">Cerrados</option>
               </select>
-            )}
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full border border-[#618FCE]/40 rounded-lg p-3 text-[#0F41A6] bg-white outline-none focus:ring-2 focus:ring-[#0540F2]"
-            >
-              <option value="todos">Todos los estatus</option>
-              <option value="1">Abiertos</option>
-              <option value="2">En proceso</option>
-              <option value="3">Cerrados</option>
-            </select>
-            <select
-              value={priorityFilter}
-              onChange={(e) => setPriorityFilter(e.target.value)}
-              className="w-full border border-[#618FCE]/40 rounded-lg p-3 text-[#0F41A6] bg-white outline-none focus:ring-2 focus:ring-[#0540F2]"
-            >
-              <option value="todas">Todas las prioridades</option>
-              <option value="Baja">Baja</option>
-              <option value="Media">Media</option>
-              <option value="Alta">Alta</option>
-              <option value="Urgente">Urgente</option>
-            </select>
+              <select
+                value={priorityFilter}
+                onChange={(e) => setPriorityFilter(e.target.value)}
+                className="w-full border border-[#618FCE]/40 rounded-lg p-3 text-[#0F41A6] bg-white outline-none focus:ring-2 focus:ring-[#0540F2]"
+              >
+                <option value="todas">Todas las prioridades</option>
+                <option value="Baja">Baja</option>
+                <option value="Media">Media</option>
+                <option value="Alta">Alta</option>
+                <option value="Urgente">Urgente</option>
+              </select>
+            </div>
+
+            <p className="text-sm text-[#0F41A6]/70 mt-4">
+              Mostrando {filteredTickets.length} de {tickets.length} tickets.
+            </p>
+            <div className="mt-4 flex flex-col sm:flex-row gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchTerm("");
+                  setStatusFilter("todos");
+                  setPriorityFilter("todas");
+                  setTicketView("todos");
+                }}
+                className="bg-white text-[#0F41A6] border border-[#618FCE]/40 hover:bg-[#F2F2F2] px-4 py-2 rounded-lg font-semibold transition"
+              >
+                Limpiar filtros
+              </button>
+
+              <ExportTicketsButton tickets={filteredTickets} />
+            </div>
           </div>
 
-          <p className="text-sm text-[#0F41A6]/70 mt-4">
-            Mostrando {filteredTickets.length} de {tickets.length} tickets.
-          </p>
-          <div className="mt-4 flex flex-col sm:flex-row gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                setSearchTerm("");
-                setStatusFilter("todos");
-                setPriorityFilter("todas");
-                setTicketView("todos");
-              }}
-              className="bg-white text-[#0F41A6] border border-[#618FCE]/40 hover:bg-[#F2F2F2] px-4 py-2 rounded-lg font-semibold transition"
-            >
-              Limpiar filtros
-            </button>
-
-            <ExportTicketsButton tickets={filteredTickets} />
-          </div>
-        </div>
-
-        <TicketsTable
-          tickets={filteredTickets}
-          onSelectTicket={(ticket) => setSelectedTicket(ticket)}
-        />
-        {selectedTicket && (
-          <TicketDetailModal
-            ticket={selectedTicket}
-            advisorName={advisor?.name}
-            advisorUserId={advisor?.user_id}
-            onClose={() => setSelectedTicket(null)}
-            onUpdated={async () => {
-              await cargarTickets();
-              await cargarActividadReciente();
-              setSelectedTicket(null);
-            }}
+          <TicketsTable
+            tickets={filteredTickets}
+            onSelectTicket={(ticket) => setSelectedTicket(ticket)}
           />
-        )}
+          {selectedTicket && (
+            <TicketDetailModal
+              ticket={selectedTicket}
+              advisorName={advisor?.name}
+              advisorUserId={advisor?.user_id}
+              onClose={() => setSelectedTicket(null)}
+              onUpdated={async () => {
+                await cargarTickets();
+                await cargarActividadReciente();
+                setSelectedTicket(null);
+              }}
+            />
+          )}
+        </div>
       </div>
-    </div>
+    </DashboardLayout>
   );
 }
