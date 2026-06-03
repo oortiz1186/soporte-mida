@@ -12,12 +12,18 @@ type AdvisorsManagerProps = {
   advisors: Advisor[];
   onToggleActive: (advisor: Advisor) => void;
   onNewAdvisor: () => void;
+  onEditAdvisor: (advisor: Advisor) => void;
+  onResetPassword: (advisor: Advisor) => void;
+  userRole?: string;
 };
 
 export default function AdvisorsManager({
   advisors,
   onToggleActive,
   onNewAdvisor,
+  onEditAdvisor,
+  onResetPassword,
+  userRole,
 }: AdvisorsManagerProps) {
   return (
     <div className="bg-white rounded-xl shadow p-4 md:p-6 border border-gray-200">
@@ -90,17 +96,36 @@ export default function AdvisorsManager({
                   </td>
 
                   <td className="p-3">
-                    <button
-                      type="button"
-                      onClick={() => onToggleActive(advisor)}
-                      className={`px-3 py-2 rounded-lg text-xs font-semibold transition ${
-                        advisor.active === false
-                          ? "bg-green-50 text-green-700 hover:bg-green-100"
-                          : "bg-red-50 text-red-700 hover:bg-red-100"
-                      }`}
-                    >
-                      {advisor.active === false ? "Activar" : "Desactivar"}
-                    </button>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onEditAdvisor(advisor)}
+                        className="px-3 py-2 rounded-lg bg-blue-50 text-[#0540F2] hover:bg-blue-100 text-xs font-semibold transition"
+                      >
+                        Editar
+                      </button>
+                      {userRole === "admin" && (
+                        <button
+                          type="button"
+                          onClick={() => onResetPassword(advisor)}
+                          className="px-3 py-2 rounded-lg bg-yellow-50 text-yellow-700 hover:bg-yellow-100 text-xs font-semibold transition"
+                        >
+                          Reset Password
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => onToggleActive(advisor)}
+                        className={`px-3 py-2 rounded-lg text-xs font-semibold transition ${
+                          advisor.active === false
+                            ? "bg-green-50 text-green-700 hover:bg-green-100"
+                            : "bg-red-50 text-red-700 hover:bg-red-100"
+                        }`}
+                      >
+                        {advisor.active === false ? "Activar" : "Desactivar"}
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}

@@ -14,6 +14,7 @@ import RecentActivity from "./components/RecentActivity";
 import AdvisorFormModal from "./components/AdvisorFormModal";
 import DashboardLayout from "./components/dashboard/DashboardLayout";
 import CredentialsModal from "./components/CredentialsModal";
+import EditAdvisorModal from "./components/EditAdvisorModal";
 import Toast from "./components/Toast";
 import ConfirmDialog from "./components/ConfirmDialog";
 import AdvisorsManager from "./components/AdvisorsManager";
@@ -26,6 +27,7 @@ export default function HomePage() {
   const [advisorsList, setAdvisorsList] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [advisor, setAdvisor] = useState<any>(null);
+  const [selectedAdvisor, setSelectedAdvisor] = useState<any | null>(null);
   const [tickets, setTickets] = useState<any[]>([]);
   const [abiertos, setAbiertos] = useState(0);
   const [enProceso, setEnProceso] = useState(0);
@@ -129,7 +131,7 @@ export default function HomePage() {
   async function cargarAsesores() {
     const { data, error } = await supabase
       .from("advisors")
-      .select("id, name, email, role, active, group_jid")
+      .select("id, user_id, name, email, role, active")
       .order("name", { ascending: true });
 
     if (error) {
@@ -169,6 +171,68 @@ export default function HomePage() {
             : "Asesor desactivado correctamente.",
           "success",
         );
+      },
+    });
+  }
+
+  async function updateAdvisor(advisor: any) {
+    const { error } = await supabase
+      .from("advisors")
+      .update({
+        name: advisor.name,
+        email: advisor.email,
+        role: advisor.role,
+      })
+      .eq("id", advisor.id);
+
+    if (error) {
+      showToast("No se pudo actualizar el asesor.", "error");
+
+      return;
+    }
+
+    setSelectedAdvisor(null);
+
+    await cargarAsesores();
+
+    showToast("Asesor actualizado correctamente.", "success");
+  }
+
+  function resetAdvisorPassword(advisorToReset: any) {
+    setConfirmDialog({
+      title: "Resetear contraseña",
+      message: `¿Deseas resetear la contraseña de ${advisorToReset.name}? La contraseña anterior dejará de funcionar.`,
+      confirmText: "Resetear contraseña",
+      variant: "danger",
+      onConfirm: async () => {
+        const response = await fetch("/api/advisors/reset-password", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            user_id: advisorToReset.user_id,
+            email: advisorToReset.email,
+          }),
+        });
+
+        const result = await response.json();
+
+        setConfirmDialog(null);
+
+        if (!response.ok) {
+          showToast(
+            result.error || "No se pudo resetear la contraseña.",
+            "error",
+          );
+          return;
+        }
+
+        setCredentialsModal({
+          name: advisorToReset.name,
+          email: advisorToReset.email,
+          tempPassword: result.tempPassword,
+        });
       },
     });
   }
@@ -534,6 +598,9 @@ export default function HomePage() {
               advisors={advisorsList}
               onToggleActive={toggleAdvisorActive}
               onNewAdvisor={() => setShowAdvisorModal(true)}
+              onEditAdvisor={(advisor) => setSelectedAdvisor(advisor)}
+              onResetPassword={resetAdvisorPassword}
+              userRole={advisor?.role}
             />
           )}
 
@@ -573,6 +640,14 @@ export default function HomePage() {
               email={credentialsModal.email}
               tempPassword={credentialsModal.tempPassword}
               onClose={() => setCredentialsModal(null)}
+            />
+          )}
+
+          {selectedAdvisor && (
+            <EditAdvisorModal
+              advisor={selectedAdvisor}
+              onClose={() => setSelectedAdvisor(null)}
+              onSave={updateAdvisor}
             />
           )}
 
