@@ -8,6 +8,10 @@ import TicketsTable from "./components/TicketsTable";
 import TicketToolbar from "./components/TicketToolbar";
 import NewTicketForm from "./components/NewTicketForm";
 import TicketDetailModal from "./components/TicketDetailModal";
+import PriorityStats from "./components/PriorityStats";
+import AdvisorStats from "./components/AdvisorStats";
+import ExportTicketsButton from "./components/ExportTicketsButton";
+import RecentActivity from "./components/RecentActivity";
 
 export default function HomePage() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -27,6 +31,12 @@ export default function HomePage() {
   const [urgentes, setUrgentes] = useState(0);
   const [altaPrioridad, setAltaPrioridad] = useState(0);
   const [ticketsHoy, setTicketsHoy] = useState(0);
+  const [bajaPrioridad, setBajaPrioridad] = useState(0);
+  const [mediaPrioridad, setMediaPrioridad] = useState(0);
+  const [recentActivities, setRecentActivities] = useState<any[]>([]);
+  const [advisorStats, setAdvisorStats] = useState<
+    { name: string; total: number }[]
+  >([]);
 
   async function cargarTickets(currentAdvisor = advisor) {
     setRefreshing(true);
@@ -41,8 +51,6 @@ export default function HomePage() {
       query = query.eq("user_id", currentAdvisor?.user_id);
     }
 
-    console.log("ROL:", currentAdvisor?.role);
-    console.log("USER_ID:", currentAdvisor?.user_id);
     const { data: ticketsData, error } = await query;
 
     if (error) {
@@ -52,8 +60,25 @@ export default function HomePage() {
     }
 
     const lista = ticketsData || [];
-    console.log("TICKETS CARGADOS:", lista.length);
-    console.log(lista);
+
+    const grouped = lista.reduce((acc: any, ticket: any) => {
+      const advisor = ticket.assigned_by || "Sin asignar";
+
+      if (!acc[advisor]) {
+        acc[advisor] = 0;
+      }
+
+      acc[advisor]++;
+
+      return acc;
+    }, {});
+
+    const advisorData = Object.entries(grouped).map(([name, total]) => ({
+      name,
+      total: Number(total),
+    }));
+
+    setAdvisorStats(advisorData);
 
     const hoy = new Date().toDateString();
 
@@ -64,6 +89,8 @@ export default function HomePage() {
     setCerrados(lista.filter((t) => t.status_id === 3).length);
     setUrgentes(lista.filter((t) => t.priority === "Urgente").length);
     setAltaPrioridad(lista.filter((t) => t.priority === "Alta").length);
+    setBajaPrioridad(lista.filter((t) => t.priority === "Baja").length);
+    setMediaPrioridad(lista.filter((t) => t.priority === "Media").length);
     setTicketsHoy(
       lista.filter((t) =>
         t.created_at ? new Date(t.created_at).toDateString() === hoy : false,
@@ -71,6 +98,27 @@ export default function HomePage() {
     );
 
     setRefreshing(false);
+  }
+
+  async function cargarActividadReciente(currentAdvisor = advisor) {
+    let query = supabase
+      .from("ticket_activity")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(5);
+
+    if (currentAdvisor?.role !== "admin") {
+      query = query.eq("user_id", currentAdvisor?.user_id);
+    }
+
+    const { data, error } = await query;
+
+    if (error) {
+      console.error(error.message);
+      return;
+    }
+
+    setRecentActivities(data || []);
   }
 
   useEffect(() => {
@@ -100,6 +148,7 @@ export default function HomePage() {
       setAdvisor(data);
       console.log("ASESOR ACTUAL:", data);
       await cargarTickets(data);
+      await cargarActividadReciente(data);
       setLoading(false);
     }
 
@@ -158,6 +207,17 @@ export default function HomePage() {
           altaPrioridad={altaPrioridad}
           ticketsHoy={ticketsHoy}
         />
+
+        <PriorityStats
+          baja={bajaPrioridad}
+          media={mediaPrioridad}
+          alta={altaPrioridad}
+          urgente={urgentes}
+        />
+
+        {advisor?.role === "admin" && <AdvisorStats advisors={advisorStats} />}
+
+        <RecentActivity activities={recentActivities} />
 
         <TicketToolbar
           onNewTicket={() => setShowForm(true)}
@@ -243,6 +303,9 @@ export default function HomePage() {
             Limpiar filtros
           </button>
         </div>
+        <div className="mt-3">
+          <ExportTicketsButton tickets={filteredTickets} />
+        </div>
 
         <TicketsTable
           tickets={filteredTickets}
@@ -256,6 +319,7 @@ export default function HomePage() {
             onClose={() => setSelectedTicket(null)}
             onUpdated={async () => {
               await cargarTickets();
+              await cargarActividadReciente();
               setSelectedTicket(null);
             }}
           />
