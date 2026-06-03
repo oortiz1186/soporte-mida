@@ -70,8 +70,10 @@ export default function TicketsTable({ tickets, onSelectTicket }: Props) {
                   index % 2 === 0 ? "bg-white" : "bg-[#F2F2F2]"
                 }`}
               >
-                <td className="py-3 px-4 font-semibold">
-                  {ticket.ticket_number || "-"}
+                <td className="py-3 px-4">
+                  <span className="font-bold text-[#0540F2]">
+                    {ticket.ticket_number || "-"}
+                  </span>
                 </td>
                 <td className="py-3 px-4 font-medium">
                   {ticket.company_name || ticket.client_name || "-"}
@@ -125,7 +127,7 @@ export default function TicketsTable({ tickets, onSelectTicket }: Props) {
           >
             <div className="flex justify-between items-start gap-3">
               <div>
-                <p className="text-xs text-[#0F41A6]/60">
+                <p className="text-sm font-bold text-[#0540F2]">
                   {ticket.ticket_number || "Sin número"}
                 </p>
                 <h3 className="text-lg font-bold">
