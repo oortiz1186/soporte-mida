@@ -5,7 +5,7 @@ type NavbarProps = {
 
 export default function Navbar({ advisorName, onLogout }: NavbarProps) {
   return (
-    <div className="bg-[#F2F2F2] text-[#0F41A6] rounded-xl p-4 md:p-5 shadow-lg mb-6 border border-[#618FCE]/20">
+    <div className="bg-white text-[#0F41A6] rounded-xl p-4 md:p-5 shadow-lg border border-[#618FCE]/20">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div className="flex flex-col sm:flex-row sm:items-center gap-4">
           <img

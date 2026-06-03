@@ -12,14 +12,34 @@ export default function PriorityStats({
   urgente,
 }: Props) {
   const items = [
-    { label: "Baja", value: baja },
-    { label: "Media", value: media },
-    { label: "Alta", value: alta },
-    { label: "Urgente", value: urgente },
+    {
+      label: "Baja",
+      value: baja,
+      icon: "🟢",
+      className: "bg-green-50 border-green-200",
+    },
+    {
+      label: "Media",
+      value: media,
+      icon: "🟡",
+      className: "bg-yellow-50 border-yellow-200",
+    },
+    {
+      label: "Alta",
+      value: alta,
+      icon: "🟠",
+      className: "bg-orange-50 border-orange-200",
+    },
+    {
+      label: "Urgente",
+      value: urgente,
+      icon: "🔴",
+      className: "bg-red-50 border-red-200",
+    },
   ];
 
   return (
-    <div className="bg-[#F2F2F2] rounded-xl shadow-lg p-4 md:p-6 mt-6 border border-[#618FCE]/20">
+    <div className="bg-white rounded-xl shadow-lg p-4 md:p-6 border border-[#618FCE]/20">
       <h2 className="text-xl font-bold text-[#0F41A6] mb-4">
         Tickets por prioridad
       </h2>
@@ -28,10 +48,10 @@ export default function PriorityStats({
         {items.map((item) => (
           <div
             key={item.label}
-            className="bg-white rounded-xl border border-[#618FCE]/20 p-4"
+            className={`rounded-xl border p-4 ${item.className}`}
           >
             <p className="text-sm text-[#0F41A6]/70">
-              {item.label}
+              {item.icon} {item.label}
             </p>
 
             <p className="text-3xl font-bold text-[#0540F2] mt-2">

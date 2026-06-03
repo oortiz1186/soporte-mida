@@ -194,8 +194,8 @@ export default function HomePage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0F41A6] text-white px-3 py-4 md:p-8">
-      <div className="max-w-7xl mx-auto">
+    <div className="min-h-screen bg-[#F2F2F2] text-[#0F41A6] px-3 py-4 md:p-8">
+      <div className="max-w-7xl mx-auto space-y-6">
         <Navbar advisorName={advisor?.name} onLogout={cerrarSesion} />
 
         <DashboardCards
@@ -290,21 +290,22 @@ export default function HomePage() {
           <p className="text-sm text-[#0F41A6]/70 mt-4">
             Mostrando {filteredTickets.length} de {tickets.length} tickets.
           </p>
-          <button
-            type="button"
-            onClick={() => {
-              setSearchTerm("");
-              setStatusFilter("todos");
-              setPriorityFilter("todas");
-              setTicketView("todos");
-            }}
-            className="mt-4 bg-white text-[#0F41A6] border border-[#618FCE]/40 hover:bg-[#F2F2F2] px-4 py-2 rounded-lg font-semibold transition"
-          >
-            Limpiar filtros
-          </button>
-        </div>
-        <div className="mt-3">
-          <ExportTicketsButton tickets={filteredTickets} />
+          <div className="mt-4 flex flex-col sm:flex-row gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setSearchTerm("");
+                setStatusFilter("todos");
+                setPriorityFilter("todas");
+                setTicketView("todos");
+              }}
+              className="bg-white text-[#0F41A6] border border-[#618FCE]/40 hover:bg-[#F2F2F2] px-4 py-2 rounded-lg font-semibold transition"
+            >
+              Limpiar filtros
+            </button>
+
+            <ExportTicketsButton tickets={filteredTickets} />
+          </div>
         </div>
 
         <TicketsTable
