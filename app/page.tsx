@@ -9,6 +9,7 @@ import NewTicketForm from "./components/NewTicketForm";
 import TicketDetailModal from "./components/TicketDetailModal";
 import PriorityStats from "./components/PriorityStats";
 import AdvisorStats from "./components/AdvisorStats";
+import ReportsDashboard from "./components/ReportsDashboard";
 import ExportTicketsButton from "./components/ExportTicketsButton";
 import RecentActivity from "./components/RecentActivity";
 import AdvisorFormModal from "./components/AdvisorFormModal";
@@ -583,14 +584,7 @@ export default function HomePage() {
           )}
 
           {activeSection === "reportes" && (
-            <div className="bg-white rounded-xl shadow p-6 border border-gray-200">
-              <h2 className="text-xl font-bold mb-2">Reportes</h2>
-              <p className="text-gray-500 mb-4">
-                Aquí colocaremos los reportes y exportaciones.
-              </p>
-
-              <ExportTicketsButton tickets={filteredTickets} />
-            </div>
+            <ReportsDashboard tickets={tickets} advisors={advisor} />
           )}
 
           {activeSection === "asesores" && (
