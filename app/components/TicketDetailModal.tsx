@@ -203,6 +203,20 @@ export default function TicketDetailModal({
     cargarActividades();
   }, [ticket.id]);
 
+  useEffect(() => {
+    window.history.pushState({ modalOpen: true }, "", window.location.href);
+
+    const handleBackButton = () => {
+      onClose();
+    };
+
+    window.addEventListener("popstate", handleBackButton);
+
+    return () => {
+      window.removeEventListener("popstate", handleBackButton);
+    };
+  }, [onClose]);
+
   async function agregarComentario() {
     if (!newComment.trim()) {
       alert("Escribe un comentario.");
