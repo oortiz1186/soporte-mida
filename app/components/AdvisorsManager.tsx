@@ -1,0 +1,113 @@
+"use client";
+
+type Advisor = {
+  id: string;
+  name: string;
+  email?: string | null;
+  role?: string | null;
+  active?: boolean | null;
+};
+
+type AdvisorsManagerProps = {
+  advisors: Advisor[];
+  onToggleActive: (advisor: Advisor) => void;
+  onNewAdvisor: () => void;
+};
+
+export default function AdvisorsManager({
+  advisors,
+  onToggleActive,
+  onNewAdvisor,
+}: AdvisorsManagerProps) {
+  return (
+    <div className="bg-white rounded-xl shadow p-4 md:p-6 border border-gray-200">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-6">
+        <div>
+          <h2 className="text-xl font-bold text-[#0F41A6]">
+            Administración de asesores
+          </h2>
+          <p className="text-sm text-gray-500">
+            Consulta y administra los asesores registrados.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={onNewAdvisor}
+          className="bg-[#0540F2] hover:bg-[#0F41A6] text-white px-4 py-2 rounded-lg font-semibold transition"
+        >
+          Nuevo asesor
+        </button>
+      </div>
+
+      {advisors.length === 0 ? (
+        <div className="text-center text-gray-500 py-10">
+          No hay asesores registrados.
+        </div>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b bg-gray-50 text-left text-gray-600">
+                <th className="p-3 font-semibold">Nombre</th>
+                <th className="p-3 font-semibold">Correo</th>
+                <th className="p-3 font-semibold">Rol</th>
+                <th className="p-3 font-semibold">Estado</th>
+                <th className="p-3 font-semibold">Acciones</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {advisors.map((advisor) => (
+                <tr
+                  key={advisor.id}
+                  className="border-b last:border-b-0 hover:bg-gray-50"
+                >
+                  <td className="p-3 font-semibold text-[#0F41A6]">
+                    {advisor.name}
+                  </td>
+
+                  <td className="p-3 text-gray-600">
+                    {advisor.email || "Sin correo"}
+                  </td>
+
+                  <td className="p-3">
+                    <span className="px-3 py-1 rounded-full bg-blue-50 text-[#0540F2] text-xs font-semibold">
+                      {advisor.role || "soporte"}
+                    </span>
+                  </td>
+
+                  <td className="p-3">
+                    <span
+                      className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                        advisor.active === false
+                          ? "bg-red-50 text-red-600"
+                          : "bg-green-50 text-green-600"
+                      }`}
+                    >
+                      {advisor.active === false ? "Inactivo" : "Activo"}
+                    </span>
+                  </td>
+
+                  <td className="p-3">
+                    <button
+                      type="button"
+                      onClick={() => onToggleActive(advisor)}
+                      className={`px-3 py-2 rounded-lg text-xs font-semibold transition ${
+                        advisor.active === false
+                          ? "bg-green-50 text-green-700 hover:bg-green-100"
+                          : "bg-red-50 text-red-700 hover:bg-red-100"
+                      }`}
+                    >
+                      {advisor.active === false ? "Activar" : "Desactivar"}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}

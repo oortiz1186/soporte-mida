@@ -5,6 +5,9 @@ type SidebarProps = {
   onSectionChange: (section: string) => void;
   isOpen: boolean;
   onClose: () => void;
+  userRole?: string;
+  advisorName?: string;
+  onLogout: () => void;
 };
 
 const menuItems = [
@@ -12,8 +15,8 @@ const menuItems = [
   { label: "Tickets", key: "tickets" },
   { label: "Nuevo Ticket", key: "nuevo-ticket" },
   { label: "Reportes", key: "reportes" },
-  { label: "Asesores", key: "asesores" },
-  { label: "Configuración", key: "configuracion" },
+  { label: "Asesores", key: "asesores", adminOnly: true },
+  { label: "Configuración", key: "configuracion", adminOnly: true },
 ];
 
 export default function Sidebar({
@@ -21,7 +24,13 @@ export default function Sidebar({
   onSectionChange,
   isOpen,
   onClose,
+  userRole,
+  advisorName,
+  onLogout,
 }: SidebarProps) {
+  const visibleMenuItems = menuItems.filter(
+    (item) => !item.adminOnly || userRole === "admin",
+  );
   return (
     <>
       {isOpen && (
@@ -43,28 +52,40 @@ export default function Sidebar({
           md:translate-x-0
         `}
       >
-        <div className="p-6 border-b flex items-start justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-[#0F41A6]">
-              Soporte MIDA
-            </h1>
-
-            <p className="text-sm text-gray-500">
-              Panel administrativo
-            </p>
+        <div className="p-5 border-b">
+          <div className="flex justify-center mb-4">
+            <img
+              src="/logo-mida.svg"
+              alt="MIDA"
+              className="h-12 w-auto max-w-[160px]"
+            />
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="md:hidden text-gray-500 text-xl"
-          >
-            ×
-          </button>
+          <div className="text-center">
+            <h1 className="text-lg font-bold text-[#0F41A6]">Soporte MIDA</h1>
+
+            <p className="text-sm text-gray-500">Panel administrativo</p>
+          </div>
+
+          <div className="mt-5 rounded-xl bg-blue-50 border border-blue-100 p-3">
+            <p className="text-xs text-gray-500">Asesor</p>
+
+            <p className="text-sm font-semibold text-[#0F41A6] truncate">
+              {advisorName || "Usuario"}
+            </p>
+
+            <button
+              type="button"
+              onClick={onLogout}
+              className="mt-3 w-full bg-[#0540F2] hover:bg-[#0F41A6] text-white px-3 py-2 rounded-lg text-sm font-semibold transition"
+            >
+              Cerrar sesión
+            </button>
+          </div>
         </div>
 
         <nav className="flex-1 p-4 space-y-2">
-          {menuItems.map((item) => {
+          {visibleMenuItems.map((item) => {
             const isActive = activeSection === item.key;
 
             return (

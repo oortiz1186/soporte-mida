@@ -5,19 +5,25 @@ import { supabase } from "./lib/supabase";
 import Navbar from "./components/Navbar";
 import DashboardCards from "./components/DashboardCards";
 import TicketsTable from "./components/TicketsTable";
-import TicketToolbar from "./components/TicketToolbar";
 import NewTicketForm from "./components/NewTicketForm";
 import TicketDetailModal from "./components/TicketDetailModal";
 import PriorityStats from "./components/PriorityStats";
 import AdvisorStats from "./components/AdvisorStats";
 import ExportTicketsButton from "./components/ExportTicketsButton";
 import RecentActivity from "./components/RecentActivity";
+import AdvisorFormModal from "./components/AdvisorFormModal";
 import DashboardLayout from "./components/dashboard/DashboardLayout";
+import CredentialsModal from "./components/CredentialsModal";
+import Toast from "./components/Toast";
+import ConfirmDialog from "./components/ConfirmDialog";
+import AdvisorsManager from "./components/AdvisorsManager";
 
 export default function HomePage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("todos");
+  const [showAdvisorModal, setShowAdvisorModal] = useState(false);
   const [priorityFilter, setPriorityFilter] = useState("todas");
+  const [advisorsList, setAdvisorsList] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [advisor, setAdvisor] = useState<any>(null);
   const [tickets, setTickets] = useState<any[]>([]);
@@ -26,6 +32,8 @@ export default function HomePage() {
   const [cerrados, setCerrados] = useState(0);
   const [showForm, setShowForm] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const ticketsPerPage = 10;
   const [selectedTicket, setSelectedTicket] = useState<any>(null);
   const [ticketView, setTicketView] = useState("todos");
   const [totalTickets, setTotalTickets] = useState(0);
@@ -33,8 +41,24 @@ export default function HomePage() {
   const [altaPrioridad, setAltaPrioridad] = useState(0);
   const [ticketsHoy, setTicketsHoy] = useState(0);
   const [bajaPrioridad, setBajaPrioridad] = useState(0);
+  const [credentialsModal, setCredentialsModal] = useState<{
+    name: string;
+    email: string;
+    tempPassword: string;
+  } | null>(null);
   const [mediaPrioridad, setMediaPrioridad] = useState(0);
   const [activeSection, setActiveSection] = useState("dashboard");
+  const [toast, setToast] = useState<{
+    message: string;
+    type: "success" | "error" | "info";
+  } | null>(null);
+  const [confirmDialog, setConfirmDialog] = useState<{
+    title: string;
+    message: string;
+    confirmText: string;
+    variant: "danger" | "primary";
+    onConfirm: () => void;
+  } | null>(null);
   const [recentActivities, setRecentActivities] = useState<any[]>([]);
   const [advisorStats, setAdvisorStats] = useState<
     { name: string; total: number }[]
@@ -102,18 +126,59 @@ export default function HomePage() {
     setRefreshing(false);
   }
 
-  async function cargarActividadReciente(currentAdvisor = advisor) {
-    let query = supabase
+  async function cargarAsesores() {
+    const { data, error } = await supabase
+      .from("advisors")
+      .select("id, name, email, role, active, group_jid")
+      .order("name", { ascending: true });
+
+    if (error) {
+      console.error(error.message);
+      return;
+    }
+
+    setAdvisorsList(data || []);
+  }
+
+  function toggleAdvisorActive(advisor: any) {
+    const nuevoEstado = advisor.active === false ? true : false;
+
+    setConfirmDialog({
+      title: nuevoEstado ? "Activar asesor" : "Desactivar asesor",
+      message: `¿Deseas ${nuevoEstado ? "activar" : "desactivar"} a ${advisor.name}?`,
+      confirmText: nuevoEstado ? "Activar asesor" : "Desactivar asesor",
+      variant: nuevoEstado ? "primary" : "danger",
+      onConfirm: async () => {
+        const { error } = await supabase
+          .from("advisors")
+          .update({ active: nuevoEstado })
+          .eq("id", advisor.id);
+
+        if (error) {
+          setConfirmDialog(null);
+          showToast("No se pudo actualizar el estado del asesor.", "error");
+          return;
+        }
+
+        setConfirmDialog(null);
+        await cargarAsesores();
+
+        showToast(
+          nuevoEstado
+            ? "Asesor activado correctamente."
+            : "Asesor desactivado correctamente.",
+          "success",
+        );
+      },
+    });
+  }
+
+  async function cargarActividadReciente() {
+    const { data, error } = await supabase
       .from("ticket_activity")
       .select("*")
       .order("created_at", { ascending: false })
-      .limit(5);
-
-    if (currentAdvisor?.role !== "admin") {
-      query = query.eq("user_id", currentAdvisor?.user_id);
-    }
-
-    const { data, error } = await query;
+      .limit(10);
 
     if (error) {
       console.error(error.message);
@@ -122,6 +187,10 @@ export default function HomePage() {
 
     setRecentActivities(data || []);
   }
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, statusFilter, priorityFilter, ticketView]);
 
   useEffect(() => {
     async function validarSesion() {
@@ -150,7 +219,8 @@ export default function HomePage() {
       setAdvisor(data);
       console.log("ASESOR ACTUAL:", data);
       await cargarTickets(data);
-      await cargarActividadReciente(data);
+      await cargarActividadReciente();
+      await cargarAsesores();
       setLoading(false);
     }
 
@@ -160,6 +230,17 @@ export default function HomePage() {
   async function cerrarSesion() {
     await supabase.auth.signOut();
     window.location.href = "/login";
+  }
+
+  function showToast(
+    message: string,
+    type: "success" | "error" | "info" = "success",
+  ) {
+    setToast({ message, type });
+
+    setTimeout(() => {
+      setToast(null);
+    }, 3000);
   }
 
   const filteredTickets = tickets.filter((ticket) => {
@@ -187,6 +268,13 @@ export default function HomePage() {
     return matchesSearch && matchesStatus && matchesPriority && matchesOwner;
   });
 
+  const totalPages = Math.ceil(filteredTickets.length / ticketsPerPage);
+
+  const paginatedTickets = filteredTickets.slice(
+    (currentPage - 1) * ticketsPerPage,
+    currentPage * ticketsPerPage,
+  );
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#0F41A6] text-white">
@@ -199,11 +287,12 @@ export default function HomePage() {
     <DashboardLayout
       activeSection={activeSection}
       onSectionChange={setActiveSection}
+      userRole={advisor?.role}
+      advisorName={advisor?.name}
+      onLogout={cerrarSesion}
     >
       <div className="text-[#0F41A6]">
         <div className="max-w-7xl mx-auto space-y-6">
-          <Navbar advisorName={advisor?.name} onLogout={cerrarSesion} />
-
           {activeSection === "dashboard" && (
             <>
               <DashboardCards
@@ -249,10 +338,37 @@ export default function HomePage() {
 
           {activeSection === "tickets" && (
             <>
-              <TicketToolbar
-                onNewTicket={() => setShowForm(true)}
-                onRefresh={cargarTickets}
-              />
+              <div className="bg-white rounded-xl shadow p-4 md:p-5 border border-gray-200">
+                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                  <div>
+                    <h2 className="text-xl font-bold text-[#0F41A6]">
+                      Tickets
+                    </h2>
+
+                    <p className="text-sm text-gray-500">
+                      {filteredTickets.length} tickets encontrados
+                    </p>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <button
+                      type="button"
+                      onClick={cargarTickets}
+                      className="px-4 py-2 rounded-lg border border-[#618FCE]/40 text-[#0F41A6] font-semibold hover:bg-blue-50 transition"
+                    >
+                      Actualizar
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowForm(true)}
+                      className="px-4 py-2 rounded-lg bg-[#0540F2] text-white font-semibold hover:bg-[#0F41A6] transition"
+                    >
+                      + Nuevo Ticket
+                    </button>
+                  </div>
+                </div>
+              </div>
 
               {refreshing && (
                 <p className="text-sm text-[#0F41A6]/70">
@@ -272,18 +388,30 @@ export default function HomePage() {
                 />
               )}
 
-              <div className="bg-white rounded-xl shadow-lg p-4 md:p-6 border border-[#618FCE]/20">
-                <h2 className="text-lg font-bold text-[#0F41A6] mb-4">
-                  Buscar y filtrar tickets
-                </h2>
+              <div className="bg-white rounded-xl shadow p-4 md:p-5 border border-gray-200">
+                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
+                  <div>
+                    <h2 className="text-lg font-bold text-[#0F41A6]">
+                      Filtros
+                    </h2>
 
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <p className="text-sm text-gray-500">
+                      Busca por folio, empresa, contacto o asunto.
+                    </p>
+                  </div>
+
+                  <div className="text-sm font-semibold text-[#0F41A6] bg-blue-50 px-3 py-2 rounded-lg">
+                    Mostrando {filteredTickets.length} de {tickets.length}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
                   <input
                     type="text"
-                    placeholder="Buscar por folio, empresa, contacto, sistema o asunto"
+                    placeholder="Buscar ticket..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="w-full border border-[#618FCE]/40 rounded-lg p-3 text-[#0F41A6] bg-white outline-none focus:ring-2 focus:ring-[#0540F2]"
+                    className="lg:col-span-1 w-full border border-[#618FCE]/40 rounded-lg p-3 text-[#0F41A6] bg-white outline-none focus:ring-2 focus:ring-[#0540F2]"
                   />
 
                   {advisor?.role === "admin" && (
@@ -321,11 +449,6 @@ export default function HomePage() {
                   </select>
                 </div>
 
-                <p className="text-sm text-[#0F41A6]/70 mt-4">
-                  Mostrando {filteredTickets.length} de {tickets.length}{" "}
-                  tickets.
-                </p>
-
                 <div className="mt-4 flex flex-col sm:flex-row gap-3">
                   <button
                     type="button"
@@ -345,9 +468,41 @@ export default function HomePage() {
               </div>
 
               <TicketsTable
-                tickets={filteredTickets}
+                tickets={paginatedTickets}
                 onSelectTicket={(ticket) => setSelectedTicket(ticket)}
+                userRole={advisor?.role}
               />
+              {totalPages > 1 && (
+                <div className="bg-white rounded-xl shadow p-4 border border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+                  <p className="text-sm text-gray-500">
+                    Página {currentPage} de {totalPages}
+                  </p>
+
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={currentPage === 1}
+                      onClick={() =>
+                        setCurrentPage((prev) => Math.max(prev - 1, 1))
+                      }
+                      className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 font-semibold disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 transition"
+                    >
+                      Anterior
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={currentPage === totalPages}
+                      onClick={() =>
+                        setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+                      }
+                      className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 font-semibold disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 transition"
+                    >
+                      Siguiente
+                    </button>
+                  </div>
+                </div>
+              )}
             </>
           )}
 
@@ -375,12 +530,11 @@ export default function HomePage() {
           )}
 
           {activeSection === "asesores" && (
-            <div className="bg-white rounded-xl shadow p-6 border border-gray-200">
-              <h2 className="text-xl font-bold mb-2">Asesores</h2>
-              <p className="text-gray-500">
-                Aquí agregaremos la administración de asesores.
-              </p>
-            </div>
+            <AdvisorsManager
+              advisors={advisorsList}
+              onToggleActive={toggleAdvisorActive}
+              onNewAdvisor={() => setShowAdvisorModal(true)}
+            />
           )}
 
           {activeSection === "configuracion" && (
@@ -390,6 +544,36 @@ export default function HomePage() {
                 Aquí agregaremos la configuración general del sistema.
               </p>
             </div>
+          )}
+
+          {confirmDialog && (
+            <ConfirmDialog
+              title={confirmDialog.title}
+              message={confirmDialog.message}
+              confirmText={confirmDialog.confirmText}
+              variant={confirmDialog.variant}
+              onCancel={() => setConfirmDialog(null)}
+              onConfirm={confirmDialog.onConfirm}
+            />
+          )}
+
+          {showAdvisorModal && (
+            <AdvisorFormModal
+              onClose={() => setShowAdvisorModal(false)}
+              onCreated={async (data) => {
+                await cargarAsesores();
+                setCredentialsModal(data);
+              }}
+            />
+          )}
+
+          {credentialsModal && (
+            <CredentialsModal
+              name={credentialsModal.name}
+              email={credentialsModal.email}
+              tempPassword={credentialsModal.tempPassword}
+              onClose={() => setCredentialsModal(null)}
+            />
           )}
 
           {selectedTicket && (
@@ -407,6 +591,13 @@ export default function HomePage() {
           )}
         </div>
       </div>
+      {toast && (
+        <Toast
+          message={toast.message}
+          type={toast.type}
+          onClose={() => setToast(null)}
+        />
+      )}
     </DashboardLayout>
   );
 }

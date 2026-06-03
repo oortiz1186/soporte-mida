@@ -11,9 +11,10 @@ type Ticket = {
   created_at?: string | null;
 };
 
-type Props = {
+type TicketsTableProps = {
   tickets: Ticket[];
   onSelectTicket: (ticket: Ticket) => void;
+  userRole?: string;
 };
 
 function getStatusLabel(statusId?: number | null) {
@@ -39,7 +40,39 @@ function getStatusClass(statusId?: number | null) {
   return "bg-gray-100 text-gray-700 border-gray-200";
 }
 
-export default function TicketsTable({ tickets, onSelectTicket }: Props) {
+function getPriorityLabel(priority?: string | null) {
+  if (!priority) return "Sin prioridad";
+  return priority;
+}
+
+function getPriorityClass(priority?: string | null) {
+  const value = priority?.toLowerCase();
+
+  if (value === "baja") {
+    return "bg-green-100 text-green-700 border-green-200";
+  }
+
+  if (value === "media") {
+    return "bg-yellow-100 text-yellow-700 border-yellow-200";
+  }
+
+  if (value === "alta") {
+    return "bg-orange-100 text-orange-700 border-orange-200";
+  }
+
+  if (value === "urgente") {
+    return "bg-red-100 text-red-700 border-red-200";
+  }
+
+  return "bg-gray-100 text-gray-700 border-gray-200";
+}
+
+
+export default function TicketsTable({
+  tickets,
+  onSelectTicket,
+  userRole,
+}: TicketsTableProps) {
   return (
     <div className="bg-[#F2F2F2] rounded-xl shadow-lg p-4 md:p-6 mt-6 border border-[#618FCE]/20">
       <h2 className="text-xl font-bold text-[#0F41A6] mb-4">
@@ -52,11 +85,10 @@ export default function TicketsTable({ tickets, onSelectTicket }: Props) {
             <tr>
               <th className="text-left py-3 px-4">Ticket</th>
               <th className="text-left py-3 px-4">Empresa</th>
-              <th className="text-left py-3 px-4">Sistema</th>
               <th className="text-left py-3 px-4">Asunto</th>
               <th className="text-left py-3 px-4">Prioridad</th>
               <th className="text-left py-3 px-4">Estatus</th>
-              <th className="text-left py-3 px-4">Asesor</th>
+              {userRole === "admin" && <th className="py-3 px-4">Asesor</th>}
               <th className="text-left py-3 px-4">Fecha</th>
               <th className="text-left py-3 px-4">Acción</th>
             </tr>
@@ -78,9 +110,16 @@ export default function TicketsTable({ tickets, onSelectTicket }: Props) {
                 <td className="py-3 px-4 font-medium">
                   {ticket.company_name || ticket.client_name || "-"}
                 </td>
-                <td className="py-3 px-4">{ticket.system_contpaqi || "-"}</td>
                 <td className="py-3 px-4">{ticket.subject || "-"}</td>
-                <td className="py-3 px-4">{ticket.priority || "-"}</td>
+                <td className="py-3 px-4">
+                  <span
+                    className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${getPriorityClass(
+                      ticket.priority,
+                    )}`}
+                  >
+                    {getPriorityLabel(ticket.priority)}
+                  </span>
+                </td>
                 <td className="py-3 px-4">
                   <span
                     className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${getStatusClass(
@@ -90,7 +129,9 @@ export default function TicketsTable({ tickets, onSelectTicket }: Props) {
                     {getStatusLabel(ticket.status_id)}
                   </span>
                 </td>
-                <td className="py-3 px-4">{ticket.assigned_by || "-"}</td>
+                {userRole === "admin" && (
+                  <td className="py-3 px-4">{ticket.assigned_by || "-"}</td>
+                )}
                 <td className="py-3 px-4">
                   {ticket.created_at
                     ? new Date(ticket.created_at).toLocaleDateString()
@@ -155,7 +196,13 @@ export default function TicketsTable({ tickets, onSelectTicket }: Props) {
               </p>
               <p>
                 <span className="font-semibold">Prioridad:</span>{" "}
-                {ticket.priority || "-"}
+                <span
+                  className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ml-2 ${getPriorityClass(
+                    ticket.priority,
+                  )}`}
+                >
+                  {getPriorityLabel(ticket.priority)}
+                </span>
               </p>
               <p>
                 <span className="font-semibold">Asesor:</span>{" "}

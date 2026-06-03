@@ -1,10 +1,23 @@
 "use client";
 
 type TopbarProps = {
+  activeSection: string;
   onMenuClick: () => void;
 };
 
-export default function Topbar({ onMenuClick }: TopbarProps) {
+const sectionTitles: Record<string, string> = {
+  dashboard: "Dashboard",
+  tickets: "Tickets",
+  "nuevo-ticket": "Nuevo Ticket",
+  reportes: "Reportes",
+  asesores: "Asesores",
+  configuracion: "Configuración",
+};
+
+export default function Topbar({
+  activeSection,
+  onMenuClick,
+}: TopbarProps) {
   return (
     <header className="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-4 md:px-6">
       <div className="flex items-center gap-3">
@@ -17,7 +30,7 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
         </button>
 
         <h2 className="text-lg font-semibold text-gray-800">
-          Dashboard
+          {sectionTitles[activeSection] ?? "Dashboard"}
         </h2>
       </div>
 
