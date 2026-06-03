@@ -206,6 +206,20 @@ export default function HomePage() {
           urgentes={urgentes}
           altaPrioridad={altaPrioridad}
           ticketsHoy={ticketsHoy}
+          onFilterStatus={(status) => {
+            setStatusFilter(status);
+            setSearchTerm("");
+          }}
+          onFilterPriority={(priority) => {
+            setPriorityFilter(priority);
+            setSearchTerm("");
+          }}
+          onClearFilters={() => {
+            setSearchTerm("");
+            setStatusFilter("todos");
+            setPriorityFilter("todas");
+            setTicketView("todos");
+          }}
         />
 
         <PriorityStats
