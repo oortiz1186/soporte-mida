@@ -19,34 +19,59 @@ function getEmailSubject(type: EmailType, ticketNumber?: string) {
 
   return `[MIDA] Actualización de ticket${ticket}`;
 }
+function emailLayout(title: string, content: string) {
+  return `
+    <html lang="es">
+      <body style="margin:0; padding:0; background:#f4f6fb; font-family:Arial, sans-serif; color:#0F41A6;">
+        <div style="max-width:640px; margin:0 auto; padding:24px;">
+          <div style="background:#ffffff; border-radius:16px; overflow:hidden; border:1px solid #e5e7eb;">
+            <div style="background:#0540F2; padding:24px; text-align:center;">
+              <img src="https://soporte-mida.vercel.app/logo-mida.svg" alt="MIDA" width="160" style="max-width:160px;" />
+              <p style="color:#ffffff; margin:12px 0 0; font-size:14px;">Sistema de Soporte MIDA</p>
+            </div>
+
+            <div style="padding:28px;">
+              <h2 style="margin-top:0; color:#0F41A6;">${title}</h2>
+              ${content}
+            </div>
+
+            <div style="padding:18px 28px; background:#F2F2F2; color:#4b5563; font-size:12px;">
+              <p style="margin:0;">Este correo es informativo. Por favor no respondas directamente a este mensaje.</p>
+              <p style="margin:6px 0 0;">© Soporte MIDA</p>
+            </div>
+          </div>
+        </div>
+      </body>
+    </html>
+  `;
+}
 
 function buildHtml(body: any) {
   const ticketNumber = body.ticketNumber || "Sin folio";
 
   if (body.type === "created") {
-    return `
-      <div lang="es" style="font-family: Arial, sans-serif; color: #0F41A6;">
-        <h2>Ticket registrado correctamente</h2>
+    return emailLayout(
+      "Ticket registrado correctamente",
+      `
+      <p style="font-size:15px; color:#374151;">Hola ${body.contactName || "cliente"},</p>
 
-        <p>Hola ${body.contactName || "cliente"},</p>
+      <p style="font-size:15px; color:#374151;">
+        Tu asesor de MIDA registró un ticket de soporte para dar seguimiento a tu solicitud.
+      </p>
 
-        <p>Tu asesor de MIDA registró un ticket de soporte para dar seguimiento a tu solicitud.</p>
-
-        <div style="background:#F2F2F2; padding:16px; border-radius:10px;">
-          <p><strong>Ticket:</strong> ${ticketNumber}</p>
-          <p><strong>Empresa:</strong> ${body.companyName || "-"}</p>
-          <p><strong>Sistema:</strong> ${body.system || "-"}</p>
-          <p><strong>Asunto:</strong> ${body.subject || "-"}</p>
-          <p><strong>Prioridad:</strong> ${body.priority || "-"}</p>
-          <p><strong>Asesor:</strong> ${body.advisorName || "-"}</p>
-        </div>
-
-        <p><strong>Descripción:</strong></p>
-        <p>${body.description || "-"}</p>
-
-        <p>Este correo es únicamente informativo. Tu asesor dará seguimiento a tu solicitud.</p>
+      <div style="background:#F2F2F2; padding:16px; border-radius:12px; margin:20px 0;">
+        <p><strong>Ticket:</strong> ${ticketNumber}</p>
+        <p><strong>Empresa:</strong> ${body.companyName || "-"}</p>
+        <p><strong>Sistema:</strong> ${body.system || "-"}</p>
+        <p><strong>Asunto:</strong> ${body.subject || "-"}</p>
+        <p><strong>Prioridad:</strong> ${body.priority || "-"}</p>
+        <p><strong>Asesor:</strong> ${body.advisorName || "-"}</p>
       </div>
-    `;
+
+      <p style="font-size:15px; color:#374151;"><strong>Descripción:</strong></p>
+      <p style="font-size:15px; color:#374151;">${body.description || "-"}</p>
+    `,
+    );
   }
 
   if (body.type === "comment") {
