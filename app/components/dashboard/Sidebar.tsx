@@ -13,7 +13,7 @@ type SidebarProps = {
 const menuItems = [
   { label: "Dashboard", key: "dashboard" },
   { label: "Tickets", key: "tickets" },
-  { label: "Nuevo Ticket", key: "nuevo-ticket" },
+  
   { label: "Reportes", key: "reportes" },
   { label: "Asesores", key: "asesores", adminOnly: true },
   { label: "Configuración", key: "configuracion", adminOnly: true },

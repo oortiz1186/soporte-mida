@@ -91,6 +91,18 @@ export default function TicketDetailModal({
         observations: observations.trim() || null,
         status_id: statusId,
         closed_at: statusId === 3 ? new Date().toISOString() : null,
+        end_time: statusId === 3 ? new Date().toTimeString().slice(0, 8) : null,
+        duration:
+          statusId === 3 && ticket.created_at
+            ? Math.max(
+                1,
+                Math.round(
+                  (new Date().getTime() -
+                    new Date(ticket.created_at).getTime()) /
+                    60000,
+                ),
+              )
+            : null,
       })
       .eq("id", ticket.id);
 
@@ -129,6 +141,20 @@ export default function TicketDetailModal({
   async function cerrarTicket() {
     setSaving(true);
 
+    const now = new Date();
+
+    const endTime = now.toTimeString().slice(0, 8);
+
+    let durationMinutes: number | null = null;
+
+    if (ticket.created_at) {
+      const startDate = new Date(ticket.created_at);
+      durationMinutes = Math.max(
+        1,
+        Math.round((now.getTime() - startDate.getTime()) / 60000),
+      );
+    }
+
     const { error } = await supabase
       .from("tickets")
       .update({
@@ -136,7 +162,9 @@ export default function TicketDetailModal({
         solution: solution.trim() || null,
         observations: observations.trim() || null,
         status_id: 3,
-        closed_at: new Date().toISOString(),
+        end_time: endTime,
+        duration: durationMinutes,
+        closed_at: now.toISOString(),
       })
       .eq("id", ticket.id);
 

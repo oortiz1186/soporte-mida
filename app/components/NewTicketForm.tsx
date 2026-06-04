@@ -50,6 +50,7 @@ export default function NewTicketForm({
         status_id: 1,
         user_id: advisorUserId || null,
         assigned_by: advisorName || null,
+        start_time: new Date().toTimeString().slice(0, 8)
       },
     ]);
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type Advisor = {
   id: string;
@@ -29,6 +29,22 @@ export default function EditAdvisorModal({
     role: advisor.role || "soporte",
   });
 
+  useEffect(() => {
+    function handleEsc(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        onClose();
+      }
+    }
+
+    document.addEventListener("keydown", handleEsc);
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.removeEventListener("keydown", handleEsc);
+      document.body.style.overflow = "";
+    };
+  }, [onClose]);
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
 
@@ -45,16 +61,31 @@ export default function EditAdvisorModal({
   }
 
   return (
-    <div className="fixed inset-0 z-[120] bg-black/50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg">
-        <div className="p-6 border-b">
-          <h2 className="text-xl font-bold text-[#0F41A6]">
-            Editar asesor
-          </h2>
+    <div
+      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4"
+      onClick={onClose}
+    >
+      <div
+        className="bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[95vh] overflow-y-auto animate-in fade-in zoom-in-95 duration-200"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="sticky top-0 z-10 flex items-start justify-between border-b bg-white px-6 py-4 rounded-t-2xl">
+          <div>
+            <h2 className="text-xl font-bold text-[#0F41A6]">Editar asesor</h2>
 
-          <p className="text-sm text-gray-500 mt-1">
-            Modifica la información del asesor.
-          </p>
+            <p className="text-sm text-gray-500 mt-1">
+              Modifica la información del asesor.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-9 h-9 rounded-full flex items-center justify-center text-gray-500 hover:text-gray-800 hover:bg-gray-100 text-2xl font-bold transition"
+            aria-label="Cerrar modal"
+          >
+            ×
+          </button>
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">

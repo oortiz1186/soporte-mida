@@ -77,7 +77,13 @@ export default function HomePage() {
       .limit(50);
 
     if (currentAdvisor?.role !== "admin") {
-      query = query.eq("user_id", currentAdvisor?.user_id);
+      if (!currentAdvisor?.user_id) {
+        console.warn("No hay user_id del asesor para cargar tickets");
+        setRefreshing(false);
+        return;
+      }
+
+      query = query.eq("user_id", currentAdvisor.user_id);
     }
 
     const { data: ticketsData, error } = await query;
@@ -292,6 +298,24 @@ export default function HomePage() {
     validarSesion();
   }, []);
 
+  useEffect(() => {
+    if (!showForm) return;
+
+    function handleEsc(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setShowForm(false);
+      }
+    }
+
+    document.addEventListener("keydown", handleEsc);
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.removeEventListener("keydown", handleEsc);
+      document.body.style.overflow = "";
+    };
+  }, [showForm]);
+
   async function cerrarSesion() {
     await supabase.auth.signOut();
     window.location.href = "/login";
@@ -418,7 +442,7 @@ export default function HomePage() {
                   <div className="flex flex-col sm:flex-row gap-3">
                     <button
                       type="button"
-                      onClick={cargarTickets}
+                      onClick={() => cargarTickets()}
                       className="px-4 py-2 rounded-lg border border-[#618FCE]/40 text-[#0F41A6] font-semibold hover:bg-blue-50 transition"
                     >
                       Actualizar
@@ -442,15 +466,42 @@ export default function HomePage() {
               )}
 
               {showForm && (
-                <NewTicketForm
-                  onClose={() => setShowForm(false)}
-                  onCreated={async () => {
-                    await cargarTickets();
-                    setShowForm(false);
-                  }}
-                  advisorName={advisor?.name}
-                  advisorUserId={advisor?.user_id}
-                />
+                <div
+                  className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+                  onClick={() => setShowForm(false)}
+                >
+                  <div
+                    className="bg-white rounded-2xl shadow-2xl w-full max-w-6xl max-h-[95vh] overflow-y-auto animate-in fade-in zoom-in-95 duration-200"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className="sticky top-0 z-10 flex items-center justify-between border-b bg-white px-6 py-4 rounded-t-2xl">
+                      <h2 className="text-xl font-bold text-[#0F41A6]">
+                        Nuevo Ticket
+                      </h2>
+
+                      <button
+                        type="button"
+                        onClick={() => setShowForm(false)}
+                        className="w-9 h-9 rounded-full flex items-center justify-center text-gray-500 hover:text-gray-800 hover:bg-gray-100 text-2xl font-bold transition"
+                        aria-label="Cerrar modal"
+                      >
+                        ×
+                      </button>
+                    </div>
+
+                    <div className="p-6">
+                      <NewTicketForm
+                        onClose={() => setShowForm(false)}
+                        onCreated={async () => {
+                          await cargarTickets();
+                          setShowForm(false);
+                        }}
+                        advisorName={advisor?.name}
+                        advisorUserId={advisor?.user_id}
+                      />
+                    </div>
+                  </div>
+                </div>
               )}
 
               <div className="bg-white rounded-xl shadow p-4 md:p-5 border border-gray-200">
@@ -569,18 +620,6 @@ export default function HomePage() {
                 </div>
               )}
             </>
-          )}
-
-          {activeSection === "nuevo-ticket" && (
-            <NewTicketForm
-              onClose={() => setActiveSection("tickets")}
-              onCreated={async () => {
-                await cargarTickets();
-                setActiveSection("tickets");
-              }}
-              advisorName={advisor?.name}
-              advisorUserId={advisor?.user_id}
-            />
           )}
 
           {activeSection === "reportes" && (

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import * as XLSX from "xlsx";
 
 type Ticket = {
   id: string;
@@ -9,9 +10,10 @@ type Ticket = {
   assigned_by?: string | null;
   created_at?: string | null;
   company_name?: string | null;
+  subject?: string | null;
   start_time?: string | null;
   end_time?: string | null;
-  duration?: number | null;
+  duration?: string | null;
   closed_at?: string | null;
 };
 
@@ -198,15 +200,23 @@ export default function ReportsDashboard({
   }).length;
 
   const resolvedTickets = filteredTickets.filter((ticket) => {
-    if (ticket.duration && ticket.duration > 0) return true;
+    if (ticket.duration) return true;
 
     return Boolean(ticket.start_time && ticket.end_time);
   });
 
   const durationsInMinutes = resolvedTickets
     .map((ticket) => {
-      if (ticket.duration && ticket.duration > 0) {
-        return ticket.duration;
+      if (ticket.duration) {
+        const parts = ticket.duration.split(":");
+
+        if (parts.length === 3) {
+          const hours = Number(parts[0]);
+          const minutes = Number(parts[1]);
+          const seconds = Number(parts[2]);
+
+          return Math.round(hours * 60 + minutes + seconds / 60);
+        }
       }
 
       if (ticket.start_time && ticket.end_time) {
@@ -280,6 +290,77 @@ export default function ReportsDashboard({
     URL.revokeObjectURL(url);
   };
 
+  const exportToExcel = () => {
+    const resumenData = [
+      ["Métrica", "Valor"],
+      ["Total", total],
+      ["Abiertos", abiertos],
+      ["En proceso", enProceso],
+      ["Cerrados", cerrados],
+      ["Urgentes", urgente],
+      [
+        "Asesor top",
+        topAdvisor
+          ? `${topAdvisor.advisor} (${topAdvisor.total})`
+          : "Sin datos",
+      ],
+      [
+        "Cliente top",
+        topClient ? `${topClient.label} (${topClient.value})` : "Sin datos",
+      ],
+      ["Tiempo promedio", formatMinutes(averageResolutionMinutes)],
+      ["Atención más rápida", formatMinutes(fastestResolution)],
+      ["Atención más lenta", formatMinutes(slowestResolution)],
+    ];
+
+    const ticketsData = filteredTickets.map((ticket) => ({
+      Ticket: ticket.id,
+      Empresa: ticket.company_name || "",
+      Asunto: ticket.subject || "",
+      Prioridad: ticket.priority || "",
+      Estatus:
+        ticket.status_id === 1
+          ? "Abierto"
+          : ticket.status_id === 2
+            ? "En proceso"
+            : ticket.status_id === 3
+              ? "Cerrado"
+              : "",
+      Asesor: ticket.assigned_by || "Sin asignar",
+      Fecha: ticket.created_at
+        ? new Date(ticket.created_at).toLocaleDateString()
+        : "",
+    }));
+
+    const rankingAsesoresData = advisorRankingData.map((advisor) => ({
+      Asesor: advisor.advisor,
+      Total: advisor.total,
+      Abiertos: advisor.abiertos,
+      "En proceso": advisor.enProceso,
+      Cerrados: advisor.cerrados,
+    }));
+
+    const topClientesData = topClientsData.map((client, index) => ({
+      Lugar: index + 1,
+      Cliente: client.label,
+      Tickets: client.value,
+    }));
+
+    const workbook = XLSX.utils.book_new();
+
+    const resumenSheet = XLSX.utils.aoa_to_sheet(resumenData);
+    const ticketsSheet = XLSX.utils.json_to_sheet(ticketsData);
+    const rankingSheet = XLSX.utils.json_to_sheet(rankingAsesoresData);
+    const clientesSheet = XLSX.utils.json_to_sheet(topClientesData);
+
+    XLSX.utils.book_append_sheet(workbook, resumenSheet, "Resumen");
+    XLSX.utils.book_append_sheet(workbook, ticketsSheet, "Tickets");
+    XLSX.utils.book_append_sheet(workbook, rankingSheet, "Ranking asesores");
+    XLSX.utils.book_append_sheet(workbook, clientesSheet, "Top clientes");
+
+    XLSX.writeFile(workbook, "reporte-mida.xlsx");
+  };
+
   return (
     <div className="space-y-6">
       <div className="bg-white rounded-xl shadow p-5 border border-gray-200">
@@ -318,12 +399,13 @@ export default function ReportsDashboard({
               ))}
             </select>
 
+            
             <button
               type="button"
-              onClick={exportToCSV}
-              className="bg-[#0540F2] text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-[#0F41A6]"
+              onClick={exportToExcel}
+              className="bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-green-700"
             >
-              Exportar CSV
+              Exportar Excel
             </button>
           </div>
         </div>

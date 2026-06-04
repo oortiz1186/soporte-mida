@@ -35,7 +35,7 @@ export default function Topbar({
       </div>
 
       <div className="text-sm text-gray-500">
-        MIDA Soluciones
+        MIDA Tech Consulting
       </div>
     </header>
   );
