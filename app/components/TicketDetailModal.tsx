@@ -46,6 +46,7 @@ type Props = {
   advisorUserId?: string;
   onClose: () => void;
   onUpdated: () => void;
+  showToast: (message: string, type?: "success" | "error" | "info") => void;
 };
 
 export default function TicketDetailModal({
@@ -54,6 +55,7 @@ export default function TicketDetailModal({
   advisorUserId,
   onClose,
   onUpdated,
+  showToast,
 }: Props) {
   const [cause, setCause] = useState(ticket.cause || "");
   const [solution, setSolution] = useState(ticket.solution || "");
@@ -110,7 +112,7 @@ export default function TicketDetailModal({
     setSaving(false);
 
     if (error) {
-      Toast.error(error.message);
+      showToast(error.message, "error");
       return;
     }
 
@@ -172,7 +174,7 @@ export default function TicketDetailModal({
     setSaving(false);
 
     if (error) {
-      toast.error(error.message);
+      showToast(error.message, "error");
       return;
     }
 
@@ -269,7 +271,7 @@ export default function TicketDetailModal({
     setSavingComment(false);
 
     if (error) {
-      toast.error(error.message);
+      showToast(error.message, "error");
       return;
     }
 
