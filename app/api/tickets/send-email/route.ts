@@ -1,0 +1,183 @@
+import { NextResponse } from "next/server";
+import { Resend } from "resend";
+
+type EmailType = "created" | "comment" | "status" | "closed";
+
+const statusLabels: Record<number, string> = {
+  1: "Abierto",
+  2: "En proceso",
+  3: "Cerrado",
+};
+
+function getEmailSubject(type: EmailType, ticketNumber?: string) {
+  const ticket = ticketNumber ? ` ${ticketNumber}` : "";
+
+  if (type === "created") return `[MIDA] Ticket${ticket} registrado`;
+  if (type === "comment") return `[MIDA] Nuevo seguimiento en ticket${ticket}`;
+  if (type === "status") return `[MIDA] Actualización de ticket${ticket}`;
+  if (type === "closed") return `[MIDA] Ticket${ticket} cerrado`;
+
+  return `[MIDA] Actualización de ticket${ticket}`;
+}
+
+function buildHtml(body: any) {
+  const ticketNumber = body.ticketNumber || "Sin folio";
+
+  if (body.type === "created") {
+    return `
+      <div lang="es" style="font-family: Arial, sans-serif; color: #0F41A6;">
+        <h2>Ticket registrado correctamente</h2>
+
+        <p>Hola ${body.contactName || "cliente"},</p>
+
+        <p>Tu asesor de MIDA registró un ticket de soporte para dar seguimiento a tu solicitud.</p>
+
+        <div style="background:#F2F2F2; padding:16px; border-radius:10px;">
+          <p><strong>Ticket:</strong> ${ticketNumber}</p>
+          <p><strong>Empresa:</strong> ${body.companyName || "-"}</p>
+          <p><strong>Sistema:</strong> ${body.system || "-"}</p>
+          <p><strong>Asunto:</strong> ${body.subject || "-"}</p>
+          <p><strong>Prioridad:</strong> ${body.priority || "-"}</p>
+          <p><strong>Asesor:</strong> ${body.advisorName || "-"}</p>
+        </div>
+
+        <p><strong>Descripción:</strong></p>
+        <p>${body.description || "-"}</p>
+
+        <p>Este correo es únicamente informativo. Tu asesor dará seguimiento a tu solicitud.</p>
+      </div>
+    `;
+  }
+
+  if (body.type === "comment") {
+    return `
+    <div lang="es" style="font-family: Arial, sans-serif; color: #0F41A6;">
+      <h2>Nuevo seguimiento en tu ticket</h2>
+
+      <p>Hola ${body.contactName || "cliente"},</p>
+
+      <p>Tu asesor agregó un nuevo comentario o avance a tu ticket.</p>
+
+      <div style="background:#F2F2F2; padding:16px; border-radius:10px;">
+        <p><strong>Ticket:</strong> ${ticketNumber}</p>
+        <p><strong>Empresa:</strong> ${body.companyName || "-"}</p>
+        <p><strong>Asunto:</strong> ${body.subject || "-"}</p>
+        <p><strong>Asesor:</strong> ${body.advisorName || "-"}</p>
+      </div>
+
+      <p><strong>Comentario:</strong></p>
+      <p>${body.comment || "-"}</p>
+
+      <p>Este correo es únicamente informativo.</p>
+    </div>
+  `;
+  }
+
+  if (body.type === "status") {
+    return `
+    <div lang="es" style="font-family: Arial, sans-serif; color: #0F41A6;">
+      <h2>Actualización de estatus</h2>
+
+      <p>Hola ${body.contactName || "cliente"},</p>
+
+      <p>Tu ticket tuvo un cambio de estatus.</p>
+
+      <div style="background:#F2F2F2; padding:16px; border-radius:10px;">
+        <p><strong>Ticket:</strong> ${ticketNumber}</p>
+        <p><strong>Empresa:</strong> ${body.companyName || "-"}</p>
+        <p><strong>Asunto:</strong> ${body.subject || "-"}</p>
+        <p><strong>Estatus anterior:</strong> ${body.previousStatus || "-"}</p>
+        <p><strong>Nuevo estatus:</strong> ${body.newStatus || "-"}</p>
+        <p><strong>Asesor:</strong> ${body.advisorName || "-"}</p>
+      </div>
+
+      <p>Este correo es únicamente informativo.</p>
+    </div>
+  `;
+  }
+
+  if (body.type === "closed") {
+    return `
+    <div lang="es" style="font-family: Arial, sans-serif; color: #0F41A6;">
+      <h2>Ticket cerrado</h2>
+
+      <p>Hola ${body.contactName || "cliente"},</p>
+
+      <p>Tu ticket de soporte ha sido cerrado.</p>
+
+      <div style="background:#F2F2F2; padding:16px; border-radius:10px;">
+        <p><strong>Ticket:</strong> ${ticketNumber}</p>
+        <p><strong>Empresa:</strong> ${body.companyName || "-"}</p>
+        <p><strong>Asunto:</strong> ${body.subject || "-"}</p>
+        <p><strong>Asesor:</strong> ${body.advisorName || "-"}</p>
+      </div>
+
+      <p><strong>Solución:</strong></p>
+      <p>${body.solution || "El ticket fue cerrado por el asesor."}</p>
+
+      <p><strong>Observaciones:</strong></p>
+      <p>${body.observations || "-"}</p>
+
+      <p>Gracias por contactar a Soporte MIDA.</p>
+    </div>
+  `;
+  }
+
+
+  return `
+    <div lang="es" style="font-family: Arial, sans-serif; color: #0F41A6;">
+      <h2>Actualización de ticket</h2>
+      <p>Tu ticket ${ticketNumber} tuvo una actualización.</p>
+    </div>
+  `;
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+
+    console.log("TIPO EMAIL:", body.type);
+
+    if (!body.email) {
+      return NextResponse.json(
+        { error: "No se recibió correo del cliente." },
+        { status: 400 },
+      );
+    }
+
+    const resendApiKey = process.env.RESEND_API_KEY;
+    const mailFrom = process.env.MAIL_FROM;
+
+    if (!resendApiKey || !mailFrom) {
+      return NextResponse.json(
+        { error: "Faltan variables de entorno para enviar correos." },
+        { status: 500 },
+      );
+    }
+
+    const resend = new Resend(resendApiKey);
+
+    const { error } = await resend.emails.send({
+      from: mailFrom,
+      to: body.email,
+      subject: getEmailSubject(body.type, body.ticketNumber),
+      html: buildHtml(body),
+    });
+
+    if (error) {
+      return NextResponse.json(
+        { error: "No se pudo enviar el correo.", detail: error },
+        { status: 400 },
+      );
+    }
+
+    return NextResponse.json({
+      message: "Correo enviado correctamente.",
+    });
+  } catch {
+    return NextResponse.json(
+      { error: "Error inesperado al enviar correo." },
+      { status: 500 },
+    );
+  }
+}

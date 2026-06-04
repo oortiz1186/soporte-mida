@@ -26,6 +26,7 @@ export default function NewTicketForm({
   const [subject, setSubject] = useState("");
   const [description, setDescription] = useState("");
   const [contactChannel, setContactChannel] = useState("WhatsApp");
+  const [clientEmail, setClientEmail] = useState("");
   const [priority, setPriority] = useState("Media");
   const [saving, setSaving] = useState(false);
 
@@ -39,29 +40,55 @@ export default function NewTicketForm({
 
     setSaving(true);
 
-    const { error } = await supabase.from("tickets").insert([
-      {
-        company_name: companyName.trim(),
-        client_name: contactPerson.trim(),
-        client_phone: clientPhone.trim() || null,
-        contact_person: contactPerson.trim(),
-        system_contpaqi: systemContpaqi.trim(),
-        subject: subject.trim(),
-        description: description.trim() || subject.trim(),
-        contact_channel: contactChannel,
-        priority,
-        status_id: 1,
-        user_id: advisorUserId || null,
-        assigned_by: advisorName || null,
-        start_time: new Date().toTimeString().slice(0, 8),
-      },
-    ]);
+    const { data: createdTicket, error } = await supabase
+      .from("tickets")
+      .insert([
+        {
+          company_name: companyName.trim(),
+          client_name: contactPerson.trim(),
+          client_phone: clientPhone.trim() || null,
+          contact_person: contactPerson.trim(),
+          system_contpaqi: systemContpaqi.trim(),
+          subject: subject.trim(),
+          description: description.trim() || subject.trim(),
+          contact_channel: contactChannel,
+          priority,
+          status_id: 1,
+          user_id: advisorUserId || null,
+          assigned_by: advisorName || null,
+          start_time: new Date().toTimeString().slice(0, 8),
+          client_email: clientEmail.trim() || null,
+        },
+      ])
+      .select()
+      .single();
 
     setSaving(false);
 
     if (error) {
       showToast(error.message, "error");
       return;
+    }
+
+    if (clientEmail.trim()) {
+      await fetch("/api/tickets/send-email", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          type: "created",
+          email: clientEmail.trim(),
+          ticketNumber: createdTicket?.ticket_number || createdTicket?.id,
+          companyName: companyName.trim(),
+          contactName: contactPerson.trim(),
+          subject: subject.trim(),
+          description: description.trim() || subject.trim(),
+          system: systemContpaqi.trim(),
+          priority,
+          advisorName: advisorName || "Asesor MIDA",
+        }),
+      });
     }
 
     onCreated();
@@ -110,6 +137,16 @@ export default function NewTicketForm({
                 className={inputClass}
                 value={clientPhone}
                 onChange={(e) => setClientPhone(e.target.value)}
+              />
+            </div>
+
+            <div>
+              <label className={labelClass}>Correo electrónico</label>
+              <input
+                type="email"
+                className={inputClass}
+                value={clientEmail}
+                onChange={(e) => setClientEmail(e.target.value)}
               />
             </div>
 

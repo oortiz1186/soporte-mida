@@ -10,6 +10,7 @@ type Ticket = {
   company_name?: string | null;
   client_name?: string | null;
   client_phone?: string | null;
+  client_email?: string | null;
   contact_person?: string | null;
   system_contpaqi?: string | null;
   subject?: string | null;
@@ -135,6 +136,26 @@ export default function TicketDetailModal({
           user_id: advisorUserId || null,
         },
       ]);
+      if (ticket.client_email) {
+        await fetch("/api/tickets/send-email", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            type: "status",
+            email: ticket.client_email,
+            ticketNumber: ticket.ticket_number || ticket.id,
+            companyName: ticket.company_name || "",
+            contactName:
+              ticket.contact_person || ticket.client_name || "cliente",
+            subject: ticket.subject || "",
+            previousStatus: statusLabels[ticket.status_id || 1],
+            newStatus: statusLabels[statusId],
+            advisorName: advisorName || "Asesor MIDA",
+          }),
+        });
+      }
     }
 
     onUpdated();
@@ -188,6 +209,26 @@ export default function TicketDetailModal({
         user_id: advisorUserId || null,
       },
     ]);
+
+    if (ticket.client_email) {
+      await fetch("/api/tickets/send-email", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          type: "closed",
+          email: ticket.client_email,
+          ticketNumber: ticket.ticket_number || ticket.id,
+          companyName: ticket.company_name || "",
+          contactName: ticket.contact_person || ticket.client_name || "cliente",
+          subject: ticket.subject || "",
+          solution: solution.trim() || "",
+          observations: observations.trim() || "",
+          advisorName: advisorName || "Asesor MIDA",
+        }),
+      });
+    }
 
     onUpdated();
     onClose();
@@ -286,6 +327,25 @@ export default function TicketDetailModal({
       },
     ]);
 
+    if (ticket.client_email) {
+      await fetch("/api/tickets/send-email", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          type: "comment",
+          email: ticket.client_email,
+          ticketNumber: ticket.ticket_number || ticket.id,
+          companyName: ticket.company_name || "",
+          contactName: ticket.contact_person || ticket.client_name || "cliente",
+          subject: ticket.subject || "",
+          comment: newComment.trim(),
+          advisorName: advisorName || "Asesor MIDA",
+        }),
+      });
+    }
+
     setNewComment("");
     await cargarComentarios();
     await cargarActividades();
@@ -348,6 +408,10 @@ export default function TicketDetailModal({
               <p>
                 <span className="font-semibold">Teléfono:</span>{" "}
                 {ticket.client_phone || "-"}
+              </p>
+              <p>
+                <span className="font-semibold">Correo:</span>{" "}
+                {ticket.client_email || "-"}
               </p>
               <p>
                 <span className="font-semibold">Sistema:</span>{" "}
