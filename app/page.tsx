@@ -729,9 +729,8 @@ export default function HomePage() {
               onClose={() => setSelectedTicket(null)}
               onUpdated={async () => {
                 await cargarTickets();
-                await cargarActividadReciente();
-                setSelectedTicket(null);
               }}
+              showToast={showToast}
             />
           )}
         </div>
