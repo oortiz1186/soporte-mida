@@ -6,8 +6,13 @@ type Ticket = {
   id: string;
   priority?: string | null;
   status_id?: number | null;
-  advisor_name?: string | null;
+  assigned_by?: string | null;
   created_at?: string | null;
+  company_name?: string | null;
+  start_time?: string | null;
+  end_time?: string | null;
+  duration?: number | null;
+  closed_at?: string | null;
 };
 
 type Advisor = {
@@ -67,7 +72,7 @@ export default function ReportsDashboard({
 
     if (advisorFilter !== "all") {
       result = result.filter((ticket) => {
-        const advisor = ticket.advisor_name || "Sin asesor";
+        const advisor = ticket.assigned_by || "Sin asignar";
         return advisor === advisorFilter;
       });
     }
@@ -104,7 +109,7 @@ export default function ReportsDashboard({
   const advisorData = Object.values(
     filteredTickets.reduce<Record<string, { label: string; value: number }>>(
       (acc, ticket) => {
-        const advisor = ticket.advisor_name || "Sin asesor";
+        const advisor = ticket.assigned_by || "Sin asignar";
 
         if (!acc[advisor]) {
           acc[advisor] = { label: advisor, value: 0 };
@@ -117,6 +122,128 @@ export default function ReportsDashboard({
       {},
     ),
   );
+
+  const topClientsData = Object.values(
+    filteredTickets.reduce<Record<string, { label: string; value: number }>>(
+      (acc, ticket) => {
+        const client = ticket.company_name || "Sin empresa";
+
+        if (!acc[client]) {
+          acc[client] = { label: client, value: 0 };
+        }
+
+        acc[client].value++;
+
+        return acc;
+      },
+      {},
+    ),
+  );
+
+  const advisorRankingData = Object.values(
+    filteredTickets.reduce<
+      Record<
+        string,
+        {
+          advisor: string;
+          total: number;
+          abiertos: number;
+          enProceso: number;
+          cerrados: number;
+        }
+      >
+    >((acc, ticket) => {
+      const advisor = ticket.assigned_by || "Sin asignar";
+
+      if (!acc[advisor]) {
+        acc[advisor] = {
+          advisor,
+          total: 0,
+          abiertos: 0,
+          enProceso: 0,
+          cerrados: 0,
+        };
+      }
+
+      acc[advisor].total++;
+
+      if (ticket.status_id === 1) acc[advisor].abiertos++;
+      if (ticket.status_id === 2) acc[advisor].enProceso++;
+      if (ticket.status_id === 3) acc[advisor].cerrados++;
+
+      return acc;
+    }, {}),
+  ).sort((a, b) => b.total - a.total);
+
+  const topAdvisor = advisorRankingData[0];
+
+  const topClient = topClientsData[0];
+
+  const today = new Date().toDateString();
+
+  const abiertosHoy = filteredTickets.filter((ticket) => {
+    if (!ticket.created_at) return false;
+
+    const ticketDate = new Date(ticket.created_at).toDateString();
+
+    return ticketDate === today && ticket.status_id === 1;
+  }).length;
+
+  const cerradosHoy = filteredTickets.filter((ticket) => {
+    if (!ticket.created_at) return false;
+
+    const ticketDate = new Date(ticket.created_at).toDateString();
+
+    return ticketDate === today && ticket.status_id === 3;
+  }).length;
+
+  const resolvedTickets = filteredTickets.filter((ticket) => {
+    if (ticket.duration && ticket.duration > 0) return true;
+
+    return Boolean(ticket.start_time && ticket.end_time);
+  });
+
+  const durationsInMinutes = resolvedTickets
+    .map((ticket) => {
+      if (ticket.duration && ticket.duration > 0) {
+        return ticket.duration;
+      }
+
+      if (ticket.start_time && ticket.end_time) {
+        const start = new Date(ticket.start_time).getTime();
+        const end = new Date(ticket.end_time).getTime();
+
+        return Math.round((end - start) / 60000);
+      }
+
+      return 0;
+    })
+    .filter((duration) => duration > 0);
+
+  const averageResolutionMinutes =
+    durationsInMinutes.length > 0
+      ? Math.round(
+          durationsInMinutes.reduce((sum, duration) => sum + duration, 0) /
+            durationsInMinutes.length,
+        )
+      : 0;
+
+  const fastestResolution =
+    durationsInMinutes.length > 0 ? Math.min(...durationsInMinutes) : 0;
+
+  const slowestResolution =
+    durationsInMinutes.length > 0 ? Math.max(...durationsInMinutes) : 0;
+
+  const formatMinutes = (minutes: number) => {
+    if (minutes <= 0) return "Sin datos";
+
+    const hours = Math.floor(minutes / 60);
+    const mins = minutes % 60;
+
+    if (hours === 0) return `${mins} min`;
+
+    return `${hours} h ${mins} min`;
+  };
 
   const exportToCSV = () => {
     const rows = [
@@ -210,6 +337,53 @@ export default function ReportsDashboard({
         <ReportCard title="Urgentes" value={urgente} />
       </div>
 
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <ExecutiveCard
+          title="Asesor top"
+          value={topAdvisor ? topAdvisor.advisor : "Sin datos"}
+          description={
+            topAdvisor ? `${topAdvisor.total} tickets` : "Sin tickets"
+          }
+        />
+
+        <ExecutiveCard
+          title="Cliente top"
+          value={topClient ? topClient.label : "Sin datos"}
+          description={topClient ? `${topClient.value} tickets` : "Sin tickets"}
+        />
+
+        <ExecutiveCard
+          title="Abiertos hoy"
+          value={abiertosHoy}
+          description="Tickets abiertos hoy"
+        />
+
+        <ExecutiveCard
+          title="Cerrados hoy"
+          value={cerradosHoy}
+          description="Tickets cerrados hoy"
+        />
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <ExecutiveCard
+          title="Tiempo promedio"
+          value={formatMinutes(averageResolutionMinutes)}
+          description="Promedio de resolución"
+        />
+
+        <ExecutiveCard
+          title="Atención más rápida"
+          value={formatMinutes(fastestResolution)}
+          description="Ticket resuelto más rápido"
+        />
+
+        <ExecutiveCard
+          title="Atención más lenta"
+          value={formatMinutes(slowestResolution)}
+          description="Ticket con mayor duración"
+        />
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <ReportBarChart
           title="Tickets por estatus"
@@ -229,6 +403,9 @@ export default function ReportsDashboard({
         data={advisorData}
         total={total}
       />
+
+      <TopClientsTable data={topClientsData} />
+      <AdvisorRankingTable data={advisorRankingData} />
     </div>
   );
 }
@@ -239,6 +416,26 @@ function ReportCard({ title, value }: { title: string; value: number }) {
       <p className="text-sm font-semibold text-gray-500">{title}</p>
 
       <p className="text-3xl font-bold text-[#0540F2] mt-2">{value}</p>
+    </div>
+  );
+}
+
+function ExecutiveCard({
+  title,
+  value,
+  description,
+}: {
+  title: string;
+  value: string | number;
+  description: string;
+}) {
+  return (
+    <div className="bg-white rounded-xl shadow p-5 border border-gray-200">
+      <p className="text-sm font-semibold text-gray-500">{title}</p>
+
+      <p className="text-2xl font-bold text-[#0F41A6] mt-2 truncate">{value}</p>
+
+      <p className="text-xs text-gray-500 mt-2">{description}</p>
     </div>
   );
 }
@@ -289,6 +486,126 @@ function ReportBarChart({
           );
         })}
       </div>
+    </div>
+  );
+}
+
+function TopClientsTable({
+  data,
+}: {
+  data: { label: string; value: number }[];
+}) {
+  return (
+    <div className="bg-white rounded-xl shadow p-5 border border-gray-200">
+      <h3 className="text-lg font-bold text-[#0F41A6] mb-5">
+        Top clientes con más tickets
+      </h3>
+
+      {data.length === 0 ? (
+        <p className="text-sm text-gray-500">
+          No hay información para mostrar.
+        </p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-gray-200 text-left">
+                <th className="py-2 text-gray-600">#</th>
+                <th className="py-2 text-gray-600">Cliente</th>
+                <th className="py-2 text-gray-600 text-right">Tickets</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {data.map((client, index) => (
+                <tr
+                  key={client.label}
+                  className="border-b border-gray-100 last:border-0"
+                >
+                  <td className="py-3 text-gray-500">{index + 1}</td>
+
+                  <td className="py-3 font-semibold text-gray-700">
+                    {client.label}
+                  </td>
+
+                  <td className="py-3 text-right font-bold text-[#0540F2]">
+                    {client.value}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AdvisorRankingTable({
+  data,
+}: {
+  data: {
+    advisor: string;
+    total: number;
+    abiertos: number;
+    enProceso: number;
+    cerrados: number;
+  }[];
+}) {
+  return (
+    <div className="bg-white rounded-xl shadow p-5 border border-gray-200">
+      <h3 className="text-lg font-bold text-[#0F41A6] mb-5">
+        Ranking de asesores
+      </h3>
+
+      {data.length === 0 ? (
+        <p className="text-sm text-gray-500">
+          No hay información para mostrar.
+        </p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-gray-200">
+                <th className="py-2 text-left">Asesor</th>
+                <th className="py-2 text-right">Total</th>
+                <th className="py-2 text-right">Abiertos</th>
+                <th className="py-2 text-right">En Proceso</th>
+                <th className="py-2 text-right">Cerrados</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {data.map((item) => (
+                <tr
+                  key={item.advisor}
+                  className="border-b border-gray-100 last:border-0"
+                >
+                  <td className="py-3 font-semibold text-gray-700">
+                    {item.advisor}
+                  </td>
+
+                  <td className="py-3 text-right font-bold text-[#0540F2]">
+                    {item.total}
+                  </td>
+
+                  <td className="py-3 text-right text-gray-700">
+                    {item.abiertos}
+                  </td>
+
+                  <td className="py-3 text-right text-gray-700">
+                    {item.enProceso}
+                  </td>
+
+                  <td className="py-3 text-right text-gray-700">
+                    {item.cerrados}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

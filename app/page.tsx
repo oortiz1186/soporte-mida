@@ -584,7 +584,7 @@ export default function HomePage() {
           )}
 
           {activeSection === "reportes" && (
-            <ReportsDashboard tickets={tickets} advisors={advisor} />
+            <ReportsDashboard tickets={tickets} advisors={advisorsList} />
           )}
 
           {activeSection === "asesores" && (
