@@ -644,48 +644,86 @@ function AdvisorRankingTable({
           No hay información para mostrar.
         </p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-gray-200">
-                <th className="py-2 text-left">Asesor</th>
-                <th className="py-2 text-right">Total</th>
-                <th className="py-2 text-right">Abiertos</th>
-                <th className="py-2 text-right">En Proceso</th>
-                <th className="py-2 text-right">Cerrados</th>
-              </tr>
-            </thead>
+        <>
+          {/* Vista móvil */}
+          <div className="md:hidden space-y-3">
+            {data.map((item) => (
+              <div
+                key={item.advisor}
+                className="rounded-xl border border-gray-200 p-4"
+              >
+                <div className="flex justify-between gap-3">
+                  <p className="font-bold text-[#0F41A6]">{item.advisor}</p>
 
-            <tbody>
-              {data.map((item) => (
-                <tr
-                  key={item.advisor}
-                  className="border-b border-gray-100 last:border-0"
-                >
-                  <td className="py-3 font-semibold text-gray-700">
-                    {item.advisor}
-                  </td>
+                  <span className="text-sm font-bold text-[#0540F2]">
+                    {item.total} tickets
+                  </span>
+                </div>
 
-                  <td className="py-3 text-right font-bold text-[#0540F2]">
-                    {item.total}
-                  </td>
+                <div className="grid grid-cols-3 gap-2 mt-4 text-center">
+                  <div className="rounded-lg bg-gray-50 p-2">
+                    <p className="text-xs text-gray-500">Abiertos</p>
+                    <p className="font-bold text-gray-700">{item.abiertos}</p>
+                  </div>
 
-                  <td className="py-3 text-right text-gray-700">
-                    {item.abiertos}
-                  </td>
+                  <div className="rounded-lg bg-gray-50 p-2">
+                    <p className="text-xs text-gray-500">En proceso</p>
+                    <p className="font-bold text-gray-700">{item.enProceso}</p>
+                  </div>
 
-                  <td className="py-3 text-right text-gray-700">
-                    {item.enProceso}
-                  </td>
+                  <div className="rounded-lg bg-gray-50 p-2">
+                    <p className="text-xs text-gray-500">Cerrados</p>
+                    <p className="font-bold text-gray-700">{item.cerrados}</p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
 
-                  <td className="py-3 text-right text-gray-700">
-                    {item.cerrados}
-                  </td>
+          {/* Vista escritorio */}
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-gray-200">
+                  <th className="py-2 text-left">Asesor</th>
+                  <th className="py-2 text-right">Total</th>
+                  <th className="py-2 text-right">Abiertos</th>
+                  <th className="py-2 text-right">En Proceso</th>
+                  <th className="py-2 text-right">Cerrados</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+
+              <tbody>
+                {data.map((item) => (
+                  <tr
+                    key={item.advisor}
+                    className="border-b border-gray-100 last:border-0"
+                  >
+                    <td className="py-3 font-semibold text-gray-700">
+                      {item.advisor}
+                    </td>
+
+                    <td className="py-3 text-right font-bold text-[#0540F2]">
+                      {item.total}
+                    </td>
+
+                    <td className="py-3 text-right text-gray-700">
+                      {item.abiertos}
+                    </td>
+
+                    <td className="py-3 text-right text-gray-700">
+                      {item.enProceso}
+                    </td>
+
+                    <td className="py-3 text-right text-gray-700">
+                      {item.cerrados}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </div>
   );
