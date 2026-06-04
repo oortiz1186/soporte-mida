@@ -110,7 +110,7 @@ export default function TicketDetailModal({
     setSaving(false);
 
     if (error) {
-      toast.error(error.message);
+      Toast.error(error.message);
       return;
     }
 

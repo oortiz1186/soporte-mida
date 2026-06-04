@@ -510,6 +510,7 @@ export default function HomePage() {
                         }}
                         advisorName={advisor?.name}
                         advisorUserId={advisor?.user_id}
+                        showToast={showToast}
                       />
                     </div>
                   </div>

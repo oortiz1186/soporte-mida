@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 import { supabase } from "../lib/supabase";
+//import Toast from "../components/Toast";
 
 type Props = {
   onClose: () => void;
   onCreated: () => void;
   advisorName?: string;
   advisorUserId?: string;
+  showToast: (message: string, type?: "success" | "error" | "info") => void;
 };
 
 export default function NewTicketForm({
@@ -15,6 +17,7 @@ export default function NewTicketForm({
   onCreated,
   advisorName,
   advisorUserId,
+  showToast,
 }: Props) {
   const [companyName, setCompanyName] = useState("");
   const [contactPerson, setContactPerson] = useState("");
@@ -30,7 +33,7 @@ export default function NewTicketForm({
     e.preventDefault();
 
     if (!companyName || !contactPerson || !systemContpaqi || !subject) {
-      toast.warning("Completa empresa, contacto, sistema y asunto.");
+      showToast("Completa empresa, contacto, sistema y asunto.", "error");
       return;
     }
 
@@ -57,7 +60,7 @@ export default function NewTicketForm({
     setSaving(false);
 
     if (error) {
-      toast.error(error.message);
+      showToast(error.message, "error");
       return;
     }
 
