@@ -123,7 +123,6 @@ function buildHtml(body: any) {
   `;
   }
 
-
   return `
     <div lang="es" style="font-family: Arial, sans-serif; color: #0F41A6;">
       <h2>Actualización de ticket</h2>
@@ -165,10 +164,9 @@ export async function POST(request: Request) {
     });
 
     if (error) {
-      return NextResponse.json(
-        { error: "No se pudo enviar el correo.", detail: error },
-        { status: 400 },
-      );
+      console.error("RESEND ERROR:", error);
+
+      return NextResponse.json({ error: error }, { status: 400 });
     }
 
     return NextResponse.json({
