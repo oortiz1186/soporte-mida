@@ -30,7 +30,7 @@ export default function NewTicketForm({
     e.preventDefault();
 
     if (!companyName || !contactPerson || !systemContpaqi || !subject) {
-      alert("Completa empresa, contacto, sistema y asunto.");
+      toast.warning("Completa empresa, contacto, sistema y asunto.");
       return;
     }
 
@@ -50,14 +50,14 @@ export default function NewTicketForm({
         status_id: 1,
         user_id: advisorUserId || null,
         assigned_by: advisorName || null,
-        start_time: new Date().toTimeString().slice(0, 8)
+        start_time: new Date().toTimeString().slice(0, 8),
       },
     ]);
 
     setSaving(false);
 
     if (error) {
-      alert(error.message);
+      toast.error(error.message);
       return;
     }
 

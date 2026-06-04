@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
+import Toast from "../components/Toast";
 
 type Ticket = {
   id: string;
@@ -109,7 +110,7 @@ export default function TicketDetailModal({
     setSaving(false);
 
     if (error) {
-      alert(error.message);
+      toast.error(error.message);
       return;
     }
 
@@ -171,7 +172,7 @@ export default function TicketDetailModal({
     setSaving(false);
 
     if (error) {
-      alert(error.message);
+      toast.error(error.message);
       return;
     }
 
@@ -268,7 +269,7 @@ export default function TicketDetailModal({
     setSavingComment(false);
 
     if (error) {
-      alert(error.message);
+      toast.error(error.message);
       return;
     }
 

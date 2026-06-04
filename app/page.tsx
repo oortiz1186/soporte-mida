@@ -39,6 +39,7 @@ export default function HomePage() {
   const ticketsPerPage = 10;
   const [selectedTicket, setSelectedTicket] = useState<any>(null);
   const [ticketView, setTicketView] = useState("todos");
+  const [advisorFilter, setAdvisorFilter] = useState("todos");
   const [totalTickets, setTotalTickets] = useState(0);
   const [urgentes, setUrgentes] = useState(0);
   const [altaPrioridad, setAltaPrioridad] = useState(0);
@@ -261,7 +262,7 @@ export default function HomePage() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, statusFilter, priorityFilter, ticketView]);
+  }, [searchTerm, statusFilter, priorityFilter, ticketView, advisorFilter]);
 
   useEffect(() => {
     async function validarSesion() {
@@ -353,7 +354,18 @@ export default function HomePage() {
         ? ticketView === "todos" || ticket.user_id === advisor?.user_id
         : ticket.user_id === advisor?.user_id;
 
-    return matchesSearch && matchesStatus && matchesPriority && matchesOwner;
+    const matchesAdvisor =
+      advisor?.role === "admin"
+        ? advisorFilter === "todos" || ticket.assigned_by === advisorFilter
+        : true;
+
+    return (
+      matchesSearch &&
+      matchesStatus &&
+      matchesPriority &&
+      matchesOwner &&
+      matchesAdvisor
+    );
   });
 
   const totalPages = Math.ceil(filteredTickets.length / ticketsPerPage);
@@ -406,6 +418,7 @@ export default function HomePage() {
                   setStatusFilter("todos");
                   setPriorityFilter("todas");
                   setTicketView("todos");
+                  setAdvisorFilter("todos");
                 }}
               />
 
@@ -520,7 +533,7 @@ export default function HomePage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
+                <div className="grid grid-cols-1 lg:grid-cols-5 gap-3">
                   <input
                     type="text"
                     placeholder="Buscar ticket..."
@@ -532,11 +545,33 @@ export default function HomePage() {
                   {advisor?.role === "admin" && (
                     <select
                       value={ticketView}
-                      onChange={(e) => setTicketView(e.target.value)}
+                      onChange={(e) => {
+                        setTicketView(e.target.value);
+                        setAdvisorFilter("todos");
+                      }}
                       className="w-full border border-[#618FCE]/40 rounded-lg p-3 text-[#0F41A6] bg-white outline-none focus:ring-2 focus:ring-[#0540F2]"
                     >
                       <option value="todos">Todos los tickets</option>
                       <option value="mios">Mis tickets</option>
+                    </select>
+                  )}
+
+                  {advisor?.role === "admin" && (
+                    <select
+                      value={advisorFilter}
+                      onChange={(e) => {
+                        setAdvisorFilter(e.target.value);
+                        setTicketView("todos");
+                      }}
+                      className="w-full border border-[#618FCE]/40 rounded-lg p-3 text-[#0F41A6] bg-white outline-none focus:ring-2 focus:ring-[#0540F2]"
+                    >
+                      <option value="todos">Todos los asesores</option>
+
+                      {advisorsList.map((item) => (
+                        <option key={item.id} value={item.name}>
+                          {item.name}
+                        </option>
+                      ))}
                     </select>
                   )}
 
@@ -572,6 +607,7 @@ export default function HomePage() {
                       setStatusFilter("todos");
                       setPriorityFilter("todas");
                       setTicketView("todos");
+                      setAdvisorFilter("todos");
                     }}
                     className="bg-white text-[#0F41A6] border border-[#618FCE]/40 hover:bg-[#F2F2F2] px-4 py-2 rounded-lg font-semibold transition"
                   >

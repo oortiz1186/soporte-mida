@@ -16,7 +16,7 @@ const menuItems = [
   
   { label: "Reportes", key: "reportes" },
   { label: "Asesores", key: "asesores", adminOnly: true },
-  { label: "Configuración", key: "configuracion", adminOnly: true },
+  //{ label: "Configuración", key: "configuracion", adminOnly: true },
 ];
 
 export default function Sidebar({
