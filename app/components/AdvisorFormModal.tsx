@@ -9,9 +9,14 @@ type Props = {
     email: string;
     tempPassword: string;
   }) => Promise<void>;
+  onError?: (message: string) => void;
 };
 
-export default function AdvisorFormModal({ onClose, onCreated }: Props) {
+export default function AdvisorFormModal({
+  onClose,
+  onCreated,
+  onError,
+}: Props) {
   const [loading, setLoading] = useState(false);
 
   const [form, setForm] = useState({
@@ -65,7 +70,7 @@ export default function AdvisorFormModal({ onClose, onCreated }: Props) {
 
       onClose();
     } catch (error: any) {
-      alert(error.message);
+      onError?.(error.message || "No se pudo crear el asesor.");
     } finally {
       setLoading(false);
     }

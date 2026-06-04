@@ -288,7 +288,6 @@ export default function HomePage() {
       }
 
       setAdvisor(data);
-      console.log("ASESOR ACTUAL:", data);
       await cargarTickets(data);
       await cargarActividadReciente();
       await cargarAsesores();
@@ -664,6 +663,7 @@ export default function HomePage() {
                 await cargarAsesores();
                 setCredentialsModal(data);
               }}
+              onError={(message) => showToast(message, "error")}
             />
           )}
 
