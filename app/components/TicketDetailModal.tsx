@@ -351,6 +351,78 @@ export default function TicketDetailModal({
     await cargarActividades();
   }
 
+  function enviarWhatsApp() {
+    if (!ticket.client_phone) {
+      showToast("El ticket no tiene teléfono registrado.", "error");
+      return;
+    }
+
+    const telefono = ticket.client_phone.replace(/\D/g, "");
+
+    const statusText =
+      statusId === 1 ? "Abierto" : statusId === 2 ? "En proceso" : "Cerrado";
+
+    const statusMessage =
+      statusId === 1
+        ? "Se ha registrado tu ticket de soporte."
+        : statusId === 2
+          ? "Tu ticket continúa en atención por nuestro equipo."
+          : "Tu ticket ha sido resuelto y cerrado.";
+
+    const mensaje = `
+Hola ${ticket.contact_person || ticket.client_name || ""}.
+
+${statusMessage}
+
+🎫 Ticket: ${ticket.ticket_number || ticket.id}
+🏢 Empresa: ${ticket.company_name || "-"}
+📌 Asunto: ${ticket.subject || "-"}
+📊 Estatus: ${statusText}
+👨‍💻 Asesor: ${advisorName || "Soporte MIDA"}
+
+Gracias por contactar a Soporte MIDA.
+  `.trim();
+
+    const url = `https://wa.me/52${telefono}?text=${encodeURIComponent(mensaje)}`;
+
+    window.open(url, "_blank");
+  }
+
+  function enviarUltimoComentarioWhatsApp() {
+    if (!ticket.client_phone) {
+      showToast("El ticket no tiene teléfono registrado.", "error");
+      return;
+    }
+
+    if (comments.length === 0) {
+      showToast("Este ticket aún no tiene comentarios.", "error");
+      return;
+    }
+
+    const telefono = ticket.client_phone.replace(/\D/g, "");
+    const ultimoComentario = comments[0];
+
+    const mensaje = `
+Hola ${ticket.contact_person || ticket.client_name || ""}.
+
+Te compartimos una actualización de tu ticket de soporte.
+
+🎫 Ticket: ${ticket.ticket_number || ticket.id}
+📌 Asunto: ${ticket.subject || "-"}
+
+💬 Comentario:
+${ultimoComentario.content}
+
+👨‍💻 Asesor: ${ultimoComentario.advisor_name || advisorName || "Soporte MIDA"}
+
+Gracias por contactar a Soporte MIDA.
+  `.trim();
+
+    const url = `https://wa.me/52${telefono}?text=${encodeURIComponent(mensaje)}`;
+
+    window.open(url, "_blank");
+  }
+
   function getActivityIcon(type: string) {
     if (type === "comment_added") return "💬";
     if (type === "status_changed") return "🔄";
@@ -618,6 +690,14 @@ export default function TicketDetailModal({
               className="bg-[#0540F2] hover:bg-[#0F41A6] text-white px-5 py-3 rounded-lg font-semibold transition disabled:opacity-60"
             >
               {saving ? "Guardando..." : "Guardar cambios"}
+            </button>
+
+            <button
+              type="button"
+              onClick={enviarWhatsApp}
+              className="bg-[#25D366] hover:bg-[#1DA851] text-white px-5 py-3 rounded-lg font-semibold transition"
+            >
+              WhatsApp
             </button>
 
             <button
