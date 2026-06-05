@@ -511,6 +511,7 @@ export default function HomePage() {
                         advisorName={advisor?.name}
                         advisorUserId={advisor?.user_id}
                         showToast={showToast}
+                        advisorEmail={advisor?.email}
                       />
                     </div>
                   </div>
@@ -726,6 +727,7 @@ export default function HomePage() {
               ticket={selectedTicket}
               advisorName={advisor?.name}
               advisorUserId={advisor?.user_id}
+              advisorEmail={advisor?.email}
               onClose={() => setSelectedTicket(null)}
               onUpdated={async () => {
                 await cargarTickets();

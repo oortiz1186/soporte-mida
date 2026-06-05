@@ -191,6 +191,7 @@ export async function POST(request: Request) {
     const { error } = await resend.emails.send({
       from: mailFrom,
       to: body.email,
+      replyTo: body.advisorEmail || undefined,
       subject: getEmailSubject(body.type, body.ticketNumber),
       html: buildHtml(body),
     });

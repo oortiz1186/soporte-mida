@@ -10,6 +10,7 @@ type Props = {
   advisorName?: string;
   advisorUserId?: string;
   showToast: (message: string, type?: "success" | "error" | "info") => void;
+  advisorEmail?: string;
 };
 
 export default function NewTicketForm({
@@ -18,6 +19,7 @@ export default function NewTicketForm({
   advisorName,
   advisorUserId,
   showToast,
+  advisorEmail,
 }: Props) {
   const [companyName, setCompanyName] = useState("");
   const [contactPerson, setContactPerson] = useState("");
@@ -87,6 +89,7 @@ export default function NewTicketForm({
           system: systemContpaqi.trim(),
           priority,
           advisorName: advisorName || "Asesor MIDA",
+          advisorEmail: advisorEmail || "",
         }),
       });
     }

@@ -48,6 +48,7 @@ type Props = {
   onClose: () => void;
   onUpdated: () => void;
   showToast: (message: string, type?: "success" | "error" | "info") => void;
+  advisorEmail?: string;
 };
 
 export default function TicketDetailModal({
@@ -57,6 +58,7 @@ export default function TicketDetailModal({
   onClose,
   onUpdated,
   showToast,
+  advisorEmail,
 }: Props) {
   const [cause, setCause] = useState(ticket.cause || "");
   const [solution, setSolution] = useState(ticket.solution || "");
@@ -153,6 +155,7 @@ export default function TicketDetailModal({
             previousStatus: statusLabels[ticket.status_id || 1],
             newStatus: statusLabels[statusId],
             advisorName: advisorName || "Asesor MIDA",
+            advisorEmail: advisorEmail || "",
           }),
         });
       }
@@ -226,6 +229,7 @@ export default function TicketDetailModal({
           solution: solution.trim() || "",
           observations: observations.trim() || "",
           advisorName: advisorName || "Asesor MIDA",
+          advisorEmail: advisorEmail || "",
         }),
       });
     }
@@ -342,6 +346,7 @@ export default function TicketDetailModal({
           subject: ticket.subject || "",
           comment: newComment.trim(),
           advisorName: advisorName || "Asesor MIDA",
+          advisorEmail: advisorEmail || "",
         }),
       });
     }
