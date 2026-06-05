@@ -23,10 +23,10 @@ function emailLayout(title: string, content: string) {
   return `
     <html lang="es">
       <body style="margin:0; padding:0; background:#f4f6fb; font-family:Arial, sans-serif; color:#0F41A6;">
-        <div style="max-width:640px; margin:0 auto; padding:24px;">
+        <div style="max-width:720px; margin:0 auto; padding:24px;">
           <div style="background:#ffffff; border-radius:16px; overflow:hidden; border:1px solid #e5e7eb;">
             <div style="background:#0540F2; padding:24px; text-align:center;">
-              <img src="https://soporte-mida.vercel.app/logo-mida.png" alt="MIDA" width="160" style="max-width:160px;" />
+              <img src="https://soporte-mida.vercel.app/logo-mida.png" alt="MIDA" width="180" style="display:block; margin:0 auto;"/>
               <p style="color:#ffffff; margin:12px 0 0; font-size:14px;">Sistema de Soporte MIDA</p>
             </div>
 
