@@ -75,15 +75,18 @@ function buildHtml(body: any) {
   }
 
   if (body.type === "comment") {
-    return `
-    <div lang="es" style="font-family: Arial, sans-serif; color: #0F41A6;">
-      <h2>Nuevo seguimiento en tu ticket</h2>
+    return emailLayout(
+      "Nuevo seguimiento en tu ticket",
+      `
+      <p style="font-size:15px; color:#374151;">
+        Hola ${body.contactName || "cliente"},
+      </p>
 
-      <p>Hola ${body.contactName || "cliente"},</p>
+      <p style="font-size:15px; color:#374151;">
+        Tu asesor agregó un nuevo comentario o avance a tu ticket.
+      </p>
 
-      <p>Tu asesor agregó un nuevo comentario o avance a tu ticket.</p>
-
-      <div style="background:#F2F2F2; padding:16px; border-radius:10px;">
+      <div style="background:#F2F2F2; padding:16px; border-radius:12px; margin:20px 0;">
         <p><strong>Ticket:</strong> ${ticketNumber}</p>
         <p><strong>Empresa:</strong> ${body.companyName || "-"}</p>
         <p><strong>Asunto:</strong> ${body.subject || "-"}</p>
@@ -92,22 +95,23 @@ function buildHtml(body: any) {
 
       <p><strong>Comentario:</strong></p>
       <p>${body.comment || "-"}</p>
-
-      <p>Este correo es únicamente informativo.</p>
-    </div>
-  `;
+    `,
+    );
   }
 
   if (body.type === "status") {
-    return `
-    <div lang="es" style="font-family: Arial, sans-serif; color: #0F41A6;">
-      <h2>Actualización de estatus</h2>
+    return emailLayout(
+      "Actualización de estatus",
+      `
+      <p style="font-size:15px; color:#374151;">
+        Hola ${body.contactName || "cliente"},
+      </p>
 
-      <p>Hola ${body.contactName || "cliente"},</p>
+      <p style="font-size:15px; color:#374151;">
+        Tu ticket tuvo un cambio de estatus.
+      </p>
 
-      <p>Tu ticket tuvo un cambio de estatus.</p>
-
-      <div style="background:#F2F2F2; padding:16px; border-radius:10px;">
+      <div style="background:#F2F2F2; padding:16px; border-radius:12px; margin:20px 0;">
         <p><strong>Ticket:</strong> ${ticketNumber}</p>
         <p><strong>Empresa:</strong> ${body.companyName || "-"}</p>
         <p><strong>Asunto:</strong> ${body.subject || "-"}</p>
@@ -115,22 +119,23 @@ function buildHtml(body: any) {
         <p><strong>Nuevo estatus:</strong> ${body.newStatus || "-"}</p>
         <p><strong>Asesor:</strong> ${body.advisorName || "-"}</p>
       </div>
-
-      <p>Este correo es únicamente informativo.</p>
-    </div>
-  `;
+    `,
+    );
   }
 
   if (body.type === "closed") {
-    return `
-    <div lang="es" style="font-family: Arial, sans-serif; color: #0F41A6;">
-      <h2>Ticket cerrado</h2>
+    return emailLayout(
+      "Ticket cerrado",
+      `
+      <p style="font-size:15px; color:#374151;">
+        Hola ${body.contactName || "cliente"},
+      </p>
 
-      <p>Hola ${body.contactName || "cliente"},</p>
+      <p style="font-size:15px; color:#374151;">
+        Tu ticket de soporte ha sido cerrado.
+      </p>
 
-      <p>Tu ticket de soporte ha sido cerrado.</p>
-
-      <div style="background:#F2F2F2; padding:16px; border-radius:10px;">
+      <div style="background:#F2F2F2; padding:16px; border-radius:12px; margin:20px 0;">
         <p><strong>Ticket:</strong> ${ticketNumber}</p>
         <p><strong>Empresa:</strong> ${body.companyName || "-"}</p>
         <p><strong>Asunto:</strong> ${body.subject || "-"}</p>
@@ -143,9 +148,11 @@ function buildHtml(body: any) {
       <p><strong>Observaciones:</strong></p>
       <p>${body.observations || "-"}</p>
 
-      <p>Gracias por contactar a Soporte MIDA.</p>
-    </div>
-  `;
+      <p style="margin-top:20px;">
+        Gracias por contactar a Soporte MIDA.
+      </p>
+    `,
+    );
   }
 
   return `
