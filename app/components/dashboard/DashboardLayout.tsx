@@ -29,7 +29,7 @@ export default function DashboardLayout({
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 flex">
+    <div className="h-screen bg-gray-100 flex overflow-hidden">
       <Sidebar
         activeSection={activeSection}
         onSectionChange={handleSectionChange}
@@ -40,13 +40,13 @@ export default function DashboardLayout({
         onLogout={onLogout}
       />
 
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
         <Topbar
           activeSection={activeSection}
           onMenuClick={() => setIsSidebarOpen(true)}
         />
 
-        <main className="flex-1 p-4 md:p-6">{children}</main>
+        <main className="flex-1 overflow-y-auto p-4 md:p-6">{children}</main>
       </div>
     </div>
   );
