@@ -25,13 +25,7 @@ export default function DashboardCards({
 }: Props) {
   const cards = [
     {
-      title: "Total de tickets",
-      value: total,
-      subtitle: "Registros visibles",
-      onClick: onClearFilters,
-    },
-    {
-      title: "Tickets abiertos",
+      title: "Abiertos",
       value: abiertos,
       subtitle: "Pendientes de atención",
       onClick: () => onFilterStatus("1"),
@@ -54,22 +48,10 @@ export default function DashboardCards({
       subtitle: "Prioridad urgente",
       onClick: () => onFilterPriority("Urgente"),
     },
-    {
-      title: "Alta prioridad",
-      value: altaPrioridad,
-      subtitle: "Requieren atención rápida",
-      onClick: () => onFilterPriority("Alta"),
-    },
-    {
-      title: "Tickets de hoy",
-      value: ticketsHoy,
-      subtitle: "Creados durante el día",
-      onClick: undefined,
-    },
   ];
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 md:gap-6">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-5">
       {cards.map((card) => {
         const clickable = Boolean(card.onClick);
 

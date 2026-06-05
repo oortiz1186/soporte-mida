@@ -410,8 +410,7 @@ export default function ReportsDashboard({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-        <ReportCard title="Total" value={total} />
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <ReportCard title="Abiertos" value={abiertos} />
         <ReportCard title="En proceso" value={enProceso} />
         <ReportCard title="Cerrados" value={cerrados} />
