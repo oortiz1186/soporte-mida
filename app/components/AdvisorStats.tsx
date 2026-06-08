@@ -9,24 +9,34 @@ type Props = {
 
 export default function AdvisorStats({ advisors }: Props) {
   return (
-    <div className="bg-[#F2F2F2] rounded-xl shadow-lg p-4 md:p-6 mt-6 border border-[#618FCE]/20">
-      <h2 className="text-xl font-bold text-[#0F41A6] mb-4">
-        Tickets por asesor
-      </h2>
+    <div className="bg-white rounded-2xl shadow-sm p-5 md:p-6 border border-slate-200 mt-6">
+      <div className="flex items-center justify-between mb-5">
+        <div>
+          <h2 className="text-xl font-bold text-[#0F41A6]">
+            Tickets por asesor
+          </h2>
+          <p className="text-sm text-slate-500 mt-1">Carga actual de trabajo</p>
+        </div>
+      </div>
 
-      <div className="space-y-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-3xl">
         {advisors.map((advisor) => (
           <div
             key={advisor.name}
-            className="flex justify-between items-center bg-white rounded-lg border border-[#618FCE]/20 p-3"
+            className="bg-slate-50 rounded-xl border border-slate-200 p-4"
           >
-            <span className="font-medium text-[#0F41A6]">
-              {advisor.name}
-            </span>
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-slate-800 truncate">
+                  {advisor.name}
+                </p>
+                <p className="text-xs text-slate-400 mt-1">Tickets asignados</p>
+              </div>
 
-            <span className="bg-[#0540F2] text-white px-3 py-1 rounded-full text-sm font-semibold">
-              {advisor.total}
-            </span>
+              <div className="shrink-0 h-10 w-10 rounded-full bg-[#0540F2] text-white flex items-center justify-center font-bold">
+                {advisor.total}
+              </div>
+            </div>
           </div>
         ))}
       </div>

@@ -3,7 +3,7 @@ type Props = {
   enProceso: number;
   cerrados: number;
   total: number;
-  urgentes: number;
+  sinAsesor: number;
   altaPrioridad: number;
   ticketsHoy: number;
   onFilterStatus: (status: string) => void;
@@ -16,7 +16,7 @@ export default function DashboardCards({
   enProceso,
   cerrados,
   total,
-  urgentes,
+  sinAsesor,
   altaPrioridad,
   ticketsHoy,
   onFilterStatus,
@@ -43,10 +43,10 @@ export default function DashboardCards({
       onClick: () => onFilterStatus("3"),
     },
     {
-      title: "Urgentes",
-      value: urgentes,
-      subtitle: "Prioridad urgente",
-      onClick: () => onFilterPriority("Urgente"),
+      title: "Sin asesor",
+      value: sinAsesor ?? 0,
+      subtitle: "Pendientes de asignación",
+      onClick: undefined,
     },
   ];
 
@@ -61,23 +61,19 @@ export default function DashboardCards({
             type="button"
             onClick={card.onClick}
             disabled={!clickable}
-            className={`text-left bg-[#F2F2F2] rounded-xl p-4 md:p-6 shadow-lg border border-[#618FCE]/20 transition ${
+            className={`text-left bg-white rounded-2xl p-5 shadow-sm border border-slate-200 transition ${
               clickable
                 ? "hover:-translate-y-1 hover:shadow-xl cursor-pointer"
                 : "cursor-default"
             }`}
           >
-            <h2 className="text-sm md:text-base font-semibold text-[#0F41A6]">
-              {card.title}
-            </h2>
+            <h2 className="text-sm font-medium text-slate-500">{card.title}</h2>
 
-            <p className="text-3xl md:text-4xl font-bold text-[#0540F2] mt-3">
+            <p className="text-3xl font-bold text-slate-900 mt-2">
               {card.value}
             </p>
 
-            <p className="text-xs md:text-sm text-[#0F41A6]/60 mt-2">
-              {card.subtitle}
-            </p>
+            <p className="text-xs text-slate-400 mt-1">{card.subtitle}</p>
           </button>
         );
       })}

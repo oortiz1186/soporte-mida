@@ -35,6 +35,7 @@ export default function HomePage() {
   const [cerrados, setCerrados] = useState(0);
   const [showForm, setShowForm] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [sinAsesor, setSinAsesor] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const ticketsPerPage = 10;
   const [selectedTicket, setSelectedTicket] = useState<any>(null);
@@ -124,6 +125,15 @@ export default function HomePage() {
     setEnProceso(lista.filter((t) => t.status_id === 2).length);
     setCerrados(lista.filter((t) => t.status_id === 3).length);
     setUrgentes(lista.filter((t) => t.priority === "Urgente").length);
+    setSinAsesor(
+      lista.filter(
+        (t) =>
+          !t.user_id ||
+          !t.assigned_by ||
+          String(t.assigned_by).trim() === "" ||
+          String(t.assigned_by).toLowerCase() === "sin asignar",
+      ).length,
+    );
     setAltaPrioridad(lista.filter((t) => t.priority === "Alta").length);
     setBajaPrioridad(lista.filter((t) => t.priority === "Baja").length);
     setMediaPrioridad(lista.filter((t) => t.priority === "Media").length);
@@ -400,7 +410,7 @@ export default function HomePage() {
                 enProceso={enProceso}
                 cerrados={cerrados}
                 total={totalTickets}
-                urgentes={urgentes}
+                sinAsesor={sinAsesor}
                 altaPrioridad={altaPrioridad}
                 ticketsHoy={ticketsHoy}
                 onFilterStatus={(status) => {
@@ -422,18 +432,22 @@ export default function HomePage() {
                 }}
               />
 
-              <PriorityStats
-                baja={bajaPrioridad}
-                media={mediaPrioridad}
-                alta={altaPrioridad}
-                urgente={urgentes}
-              />
+              <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                <div className="xl:col-span-2">
+                  <PriorityStats
+                    baja={bajaPrioridad}
+                    media={mediaPrioridad}
+                    alta={altaPrioridad}
+                    urgente={urgentes}
+                  />
+                </div>
+
+                <RecentActivity activities={recentActivities} />
+              </div>
 
               {advisor?.role === "admin" && (
                 <AdvisorStats advisors={advisorStats} />
               )}
-
-              <RecentActivity activities={recentActivities} />
             </>
           )}
 
