@@ -31,7 +31,7 @@ export default function RecentActivity({ activities }: Props) {
         </p>
       )}
 
-      <div className="space-y-3 max-h-[260px] overflow-y-auto pr-2">
+      <div className="space-y-3 max-h-[460px] overflow-y-auto pr-2">
         {activities.slice(0, 6).map((activity) => (
           <div
             key={activity.id}
