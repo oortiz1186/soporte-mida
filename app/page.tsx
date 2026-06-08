@@ -6,6 +6,7 @@ import Navbar from "./components/Navbar";
 import DashboardCards from "./components/DashboardCards";
 import TicketsTable from "./components/TicketsTable";
 import NewTicketForm from "./components/NewTicketForm";
+import DashboardSummary from "./components/DashboardSummary";
 import TicketDetailModal from "./components/TicketDetailModal";
 import PriorityStats from "./components/PriorityStats";
 import AdvisorStats from "./components/AdvisorStats";
@@ -434,15 +435,17 @@ export default function HomePage() {
 
               <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
                 <div className="xl:col-span-2">
-                  <PriorityStats
-                    baja={bajaPrioridad}
-                    media={mediaPrioridad}
-                    alta={altaPrioridad}
-                    urgente={urgentes}
-                  />
+                  <RecentActivity activities={recentActivities} />
                 </div>
 
-                <RecentActivity activities={recentActivities} />
+                <DashboardSummary
+                  totalTickets={totalTickets}
+                  ticketsHoy={ticketsHoy}
+                  abiertos={abiertos}
+                  cerrados={cerrados}
+                  altaPrioridad={altaPrioridad}
+                  urgentes={urgentes}
+                />
               </div>
 
               {advisor?.role === "admin" && (
