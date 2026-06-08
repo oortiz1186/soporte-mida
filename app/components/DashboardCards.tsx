@@ -65,7 +65,7 @@ export default function DashboardCards({
             type="button"
             onClick={card.onClick}
             disabled={!clickable}
-            className={`text-left bg-white rounded-2xl p-5 shadow-sm border border-slate-200 transition ${
+            className={`text-left bg-white rounded-2xl p-5 shadow-sm border border-slate-200 ${card.color} transition ${
               clickable
                 ? "hover:-translate-y-1 hover:shadow-xl cursor-pointer"
                 : "cursor-default"
