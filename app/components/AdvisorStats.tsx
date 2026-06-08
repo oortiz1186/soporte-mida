@@ -9,7 +9,7 @@ type Props = {
 
 export default function AdvisorStats({ advisors }: Props) {
   return (
-    <div className="bg-white rounded-2xl shadow-sm p-5 md:p-6 border border-slate-200 mt-6">
+    <div className="bg-white rounded-2xl shadow-sm p-5 md:p-6 border border-slate-200 mt-6 min-h-0">
       <div className="flex items-center justify-between mb-5">
         <div>
           <h2 className="text-xl font-bold text-[#0F41A6]">
@@ -19,7 +19,7 @@ export default function AdvisorStats({ advisors }: Props) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
         {advisors.map((advisor) => (
           <div
             key={advisor.name}

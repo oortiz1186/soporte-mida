@@ -29,24 +29,28 @@ export default function DashboardCards({
       value: abiertos,
       subtitle: "Pendientes de atención",
       onClick: () => onFilterStatus("1"),
+      color: "border-l-4 border-blue-500",
     },
     {
       title: "En proceso",
       value: enProceso,
       subtitle: "Actualmente en seguimiento",
       onClick: () => onFilterStatus("2"),
+      color: "border-l-4 border-amber-500",
     },
     {
       title: "Cerrados",
       value: cerrados,
       subtitle: "Atendidos correctamente",
       onClick: () => onFilterStatus("3"),
+      color: "border-l-4 border-emerald-500",
     },
     {
       title: "Sin asesor",
       value: sinAsesor ?? 0,
       subtitle: "Pendientes de asignación",
       onClick: undefined,
+      color: "border-l-4 border-red-500",
     },
   ];
 
