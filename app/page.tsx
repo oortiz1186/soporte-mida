@@ -394,6 +394,11 @@ export default function HomePage() {
     );
   }
 
+  const topAdvisor =
+    advisorStats.length > 0
+      ? [...advisorStats].sort((a, b) => b.total - a.total)[0]
+      : null;
+
   return (
     <DashboardLayout
       activeSection={activeSection}
@@ -445,6 +450,7 @@ export default function HomePage() {
                   cerrados={cerrados}
                   altaPrioridad={altaPrioridad}
                   urgentes={urgentes}
+                  topAdvisor={topAdvisor}
                 />
               </div>
 

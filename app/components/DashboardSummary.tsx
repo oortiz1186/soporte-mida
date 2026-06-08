@@ -5,6 +5,10 @@ type Props = {
   cerrados: number;
   altaPrioridad: number;
   urgentes: number;
+  topAdvisor?: {
+    name: string;
+    total: number;
+  } | null;
 };
 
 export default function DashboardSummary({
@@ -14,6 +18,7 @@ export default function DashboardSummary({
   cerrados,
   altaPrioridad,
   urgentes,
+  topAdvisor,
 }: Props) {
   const porcentajeCerrados =
     totalTickets > 0 ? Math.round((cerrados / totalTickets) * 100) : 0;
@@ -31,6 +36,18 @@ export default function DashboardSummary({
         Estado general de la operación
       </p>
 
+      <div className="mb-4">
+        <span
+          className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${
+            urgentes > 0
+              ? "bg-red-100 text-red-700"
+              : "bg-green-100 text-green-700"
+          }`}
+        >
+          {urgentes > 0 ? "⚠️ Requiere atención" : "✅ Operación estable"}
+        </span>
+      </div>
+
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-xl bg-slate-50 border border-slate-200 p-4">
           <p className="text-xs text-slate-500">Tickets totales</p>
@@ -41,9 +58,7 @@ export default function DashboardSummary({
 
         <div className="rounded-xl bg-slate-50 border border-slate-200 p-4">
           <p className="text-xs text-slate-500">Creados hoy</p>
-          <p className="text-2xl font-bold text-slate-900 mt-1">
-            {ticketsHoy}
-          </p>
+          <p className="text-2xl font-bold text-slate-900 mt-1">{ticketsHoy}</p>
         </div>
 
         <div className="rounded-xl bg-blue-50 border border-blue-100 p-4">
@@ -71,6 +86,19 @@ export default function DashboardSummary({
           <p className="text-xs text-red-700">Urgentes</p>
           <p className="text-2xl font-bold text-red-900 mt-1">{urgentes}</p>
         </div>
+        {topAdvisor && (
+          <div className="col-span-2 rounded-xl bg-slate-50 border border-slate-200 p-4">
+            <p className="text-xs text-slate-500">Asesor con mayor carga</p>
+
+            <p className="text-lg font-bold text-slate-900 mt-1">
+              {topAdvisor.name}
+            </p>
+
+            <p className="text-sm text-slate-500">
+              {topAdvisor.total} tickets asignados
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );

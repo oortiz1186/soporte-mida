@@ -26,31 +26,35 @@ export default function DashboardCards({
   const cards = [
     {
       title: "Abiertos",
+      icon: "📂",
       value: abiertos,
       subtitle: "Pendientes de atención",
       onClick: () => onFilterStatus("1"),
-      color: "border-l-4 border-blue-500",
+      color: "bg-blue-50 border-blue-100",
     },
     {
       title: "En proceso",
+      icon: "🔄",
       value: enProceso,
       subtitle: "Actualmente en seguimiento",
       onClick: () => onFilterStatus("2"),
-      color: "border-l-4 border-amber-500",
+      color: "bg-amber-50 border-amber-100",
     },
     {
       title: "Cerrados",
+      icon: "✅",
       value: cerrados,
       subtitle: "Atendidos correctamente",
       onClick: () => onFilterStatus("3"),
-      color: "border-l-4 border-emerald-500",
+      color: "bg-emerald-50 border-emerald-100",
     },
     {
       title: "Sin asesor",
+      icon: "⚠️",
       value: sinAsesor ?? 0,
       subtitle: "Pendientes de asignación",
       onClick: undefined,
-      color: "border-l-4 border-red-500",
+      color: "bg-red-50 border-red-100",
     },
   ];
 
@@ -65,13 +69,16 @@ export default function DashboardCards({
             type="button"
             onClick={card.onClick}
             disabled={!clickable}
-            className={`text-left bg-white rounded-2xl p-5 shadow-sm border border-slate-200 ${card.color} transition ${
+            className={`text-left bg-white rounded-2xl p-5 shadow-sm border ${card.color} transition ${
               clickable
                 ? "hover:-translate-y-1 hover:shadow-xl cursor-pointer"
                 : "cursor-default"
             }`}
           >
-            <h2 className="text-sm font-medium text-slate-500">{card.title}</h2>
+            <h2 className="text-sm font-medium text-slate-500 flex items-center gap-2">
+              <span className="text-base">{card.icon}</span>
+              {card.title}
+            </h2>
 
             <p className="text-3xl font-bold text-slate-900 mt-2">
               {card.value}

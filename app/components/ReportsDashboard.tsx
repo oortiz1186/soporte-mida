@@ -140,7 +140,7 @@ export default function ReportsDashboard({
       },
       {},
     ),
-  );
+  ).sort((a, b) => b.value - a.value);
 
   const advisorRankingData = Object.values(
     filteredTickets.reduce<
@@ -362,11 +362,11 @@ export default function ReportsDashboard({
   };
 
   return (
-    <div className="space-y-6">
-      <div className="bg-white rounded-xl shadow p-5 border border-gray-200">
+    <div className="space-y-5">
+      <div className="bg-white rounded-2xl shadow-sm p-5 md:p-6 border border-slate-200">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
-            <h2 className="text-xl font-bold text-[#0F41A6]">Reportes</h2>
+            <h2 className="text-2xl font-bold text-[#0F41A6]">Reportes</h2>
 
             <p className="text-sm text-gray-500">
               Resumen general del comportamiento de tickets.
@@ -377,7 +377,7 @@ export default function ReportsDashboard({
             <select
               value={dateFilter}
               onChange={(e) => setDateFilter(e.target.value as DateFilter)}
-              className="w-full border border-gray-300 rounded-lg px-3 py-3 text-sm text-[#0F41A6] bg-white"
+              className="w-full border border-slate-200 rounded-xl px-3 py-3 text-sm text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
             >
               <option value="all">Todos</option>
               <option value="today">Hoy</option>
@@ -388,7 +388,7 @@ export default function ReportsDashboard({
             <select
               value={advisorFilter}
               onChange={(e) => setAdvisorFilter(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg px-3 py-3 text-sm text-[#0F41A6] bg-white"
+              className="w-full border border-slate-200 rounded-xl px-3 py-3 text-sm text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
             >
               <option value="all">Todos los asesores</option>
 
@@ -402,7 +402,7 @@ export default function ReportsDashboard({
             <button
               type="button"
               onClick={exportToExcel}
-              className="w-full sm:col-span-2 lg:col-span-1 lg:w-auto bg-green-600 text-white px-4 py-3 rounded-lg text-sm font-semibold hover:bg-green-700 whitespace-nowrap"
+              className="w-full sm:col-span-2 lg:col-span-1 lg:w-auto bg-[#0540F2] text-white px-4 py-3 rounded-xl text-sm font-semibold hover:bg-[#0F41A6] whitespace-nowrap transition"
             >
               Exportar Excel
             </button>
@@ -417,32 +417,59 @@ export default function ReportsDashboard({
         <ReportCard title="Urgentes" value={urgente} />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <ExecutiveCard
-          title="Asesor top"
-          value={topAdvisor ? topAdvisor.advisor : "Sin datos"}
-          description={
-            topAdvisor ? `${topAdvisor.total} tickets` : "Sin tickets"
-          }
-        />
+      <div className="bg-white rounded-2xl shadow-sm p-5 md:p-6 border border-slate-200">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-5">
+          <div>
+            <h3 className="text-lg font-bold text-[#0F41A6]">
+              Indicadores operativos
+            </h3>
+            <p className="text-sm text-slate-500">
+              Métricas clave del periodo seleccionado.
+            </p>
+          </div>
+        </div>
 
-        <ExecutiveCard
-          title="Cliente top"
-          value={topClient ? topClient.label : "Sin datos"}
-          description={topClient ? `${topClient.value} tickets` : "Sin tickets"}
-        />
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="rounded-xl bg-slate-50 border border-slate-200 p-4">
+            <p className="text-xs text-slate-500">Asesor top</p>
+            <p className="text-lg font-bold text-slate-900 mt-1 truncate">
+              {topAdvisor ? topAdvisor.advisor : "Sin datos"}
+            </p>
+            <p className="text-xs text-slate-500 mt-1">
+              {topAdvisor ? `${topAdvisor.total} tickets` : "Sin tickets"}
+            </p>
+          </div>
 
-        <ExecutiveCard
-          title="Abiertos hoy"
-          value={abiertosHoy}
-          description="Tickets abiertos hoy"
-        />
+          <div className="rounded-xl bg-slate-50 border border-slate-200 p-4">
+            <p className="text-xs text-slate-500">Cliente top</p>
+            <p className="text-lg font-bold text-slate-900 mt-1 truncate">
+              {topClient ? topClient.label : "Sin datos"}
+            </p>
+            <p className="text-xs text-slate-500 mt-1">
+              {topClient ? `${topClient.value} tickets` : "Sin tickets"}
+            </p>
+          </div>
 
-        <ExecutiveCard
-          title="Cerrados hoy"
-          value={cerradosHoy}
-          description="Tickets cerrados hoy"
-        />
+          <div className="rounded-xl bg-blue-50 border border-blue-100 p-4">
+            <p className="text-xs text-blue-700">Abiertos hoy</p>
+            <p className="text-2xl font-bold text-blue-900 mt-1">
+              {abiertosHoy}
+            </p>
+            <p className="text-xs text-blue-700/70 mt-1">
+              Tickets abiertos hoy
+            </p>
+          </div>
+
+          <div className="rounded-xl bg-emerald-50 border border-emerald-100 p-4">
+            <p className="text-xs text-emerald-700">Cerrados hoy</p>
+            <p className="text-2xl font-bold text-emerald-900 mt-1">
+              {cerradosHoy}
+            </p>
+            <p className="text-xs text-emerald-700/70 mt-1">
+              Tickets cerrados hoy
+            </p>
+          </div>
+        </div>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <ExecutiveCard
@@ -484,7 +511,7 @@ export default function ReportsDashboard({
         total={total}
       />
 
-      <TopClientsTable data={topClientsData} />
+      <TopClientsTable data={topClientsData.slice(0, 10)} />
       <AdvisorRankingTable data={advisorRankingData} />
     </div>
   );
