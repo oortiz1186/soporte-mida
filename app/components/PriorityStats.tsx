@@ -39,12 +39,12 @@ export default function PriorityStats({
   ];
 
   return (
-    <div className="bg-white rounded-xl shadow-lg p-4 md:p-6 border border-[#618FCE]/20">
+    <div className="bg-white rounded-2xl shadow-sm p-5 md:p-6 border border-slate-200 h-full">
       <h2 className="text-xl font-bold text-[#0F41A6] mb-4">
         Tickets por prioridad
       </h2>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {items.map((item) => (
           <div
             key={item.label}

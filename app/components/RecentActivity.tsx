@@ -20,7 +20,7 @@ function getActivityIcon(type: string) {
 
 export default function RecentActivity({ activities }: Props) {
   return (
-    <div className="bg-[#F2F2F2] rounded-xl shadow-lg p-4 md:p-6 border border-[#618FCE]/20 max-h-[300px] overflow-y-auto">
+    <div className="bg-white rounded-2xl shadow-sm p-5 md:p-6 border border-slate-200 h-full">
       <h2 className="text-xl font-bold text-[#0F41A6] mb-4">
         Actividad reciente
       </h2>
@@ -31,7 +31,7 @@ export default function RecentActivity({ activities }: Props) {
         </p>
       )}
 
-      <div className="space-y-3 max-h-[420px] overflow-y-auto pr-2">
+      <div className="space-y-3 max-h-[260px] overflow-y-auto pr-2">
         {activities.slice(0, 6).map((activity) => (
           <div
             key={activity.id}
