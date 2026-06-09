@@ -471,30 +471,54 @@ export default function ReportsDashboard({
           </div>
         </div>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <ExecutiveCard
-          title="Tiempo promedio"
-          value={formatMinutes(averageResolutionMinutes)}
-          description="Promedio de resolución"
-        />
+      <div className="bg-white rounded-2xl shadow-sm p-5 md:p-6 border border-slate-200">
+        <div className="mb-5">
+          <h3 className="text-lg font-bold text-[#0F41A6]">
+            Tiempos de atención
+          </h3>
+          <p className="text-sm text-slate-500">
+            Rendimiento general de resolución.
+          </p>
+        </div>
 
-        <ExecutiveCard
-          title="Atención más rápida"
-          value={formatMinutes(fastestResolution)}
-          description="Ticket resuelto más rápido"
-        />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="rounded-xl bg-slate-50 border border-slate-200 p-4">
+            <p className="text-xs text-slate-500">Tiempo promedio</p>
+            <p className="text-2xl font-bold text-slate-900 mt-1">
+              {formatMinutes(averageResolutionMinutes)}
+            </p>
+            <p className="text-xs text-slate-500 mt-1">
+              Promedio de resolución
+            </p>
+          </div>
 
-        <ExecutiveCard
-          title="Atención más lenta"
-          value={formatMinutes(slowestResolution)}
-          description="Ticket con mayor duración"
-        />
+          <div className="rounded-xl bg-blue-50 border border-blue-100 p-4">
+            <p className="text-xs text-blue-700">Atención más rápida</p>
+            <p className="text-2xl font-bold text-blue-900 mt-1">
+              {formatMinutes(fastestResolution)}
+            </p>
+            <p className="text-xs text-blue-700/70 mt-1">
+              Ticket resuelto más rápido
+            </p>
+          </div>
+
+          <div className="rounded-xl bg-amber-50 border border-amber-100 p-4">
+            <p className="text-xs text-amber-700">Atención más lenta</p>
+            <p className="text-2xl font-bold text-amber-900 mt-1">
+              {formatMinutes(slowestResolution)}
+            </p>
+            <p className="text-xs text-amber-700/70 mt-1">
+              Ticket con mayor duración
+            </p>
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <ReportBarChart
-          title="Tickets por estatus"
-          data={statusData}
+        <StatusSummary
+          abiertos={abiertos}
+          enProceso={enProceso}
+          cerrados={cerrados}
           total={total}
         />
 
@@ -511,15 +535,17 @@ export default function ReportsDashboard({
         total={total}
       />
 
-      <TopClientsTable data={topClientsData.slice(0, 10)} />
-      <AdvisorRankingTable data={advisorRankingData} />
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <TopClientsTable data={topClientsData.slice(0, 10)} />
+        <AdvisorRankingTable data={advisorRankingData} />
+      </div>
     </div>
   );
 }
 
 function ReportCard({ title, value }: { title: string; value: number }) {
   return (
-    <div className="bg-white rounded-xl shadow p-5 border border-gray-200">
+    <div className="bg-white rounded-2xl shadow-sm p-4 border border-slate-200">
       <p className="text-sm font-semibold text-gray-500">{title}</p>
 
       <p className="text-3xl font-bold text-[#0540F2] mt-2">{value}</p>
@@ -537,12 +563,90 @@ function ExecutiveCard({
   description: string;
 }) {
   return (
-    <div className="bg-white rounded-xl shadow p-5 border border-gray-200">
+    <div className="bg-white rounded-2xl shadow-sm p-4 border border-slate-200">
       <p className="text-sm font-semibold text-gray-500">{title}</p>
 
       <p className="text-2xl font-bold text-[#0F41A6] mt-2 truncate">{value}</p>
 
       <p className="text-xs text-gray-500 mt-2">{description}</p>
+    </div>
+  );
+}
+function StatusSummary({
+  abiertos,
+  enProceso,
+  cerrados,
+  total,
+}: {
+  abiertos: number;
+  enProceso: number;
+  cerrados: number;
+  total: number;
+}) {
+  const abiertosPercent = total > 0 ? Math.round((abiertos / total) * 100) : 0;
+  const enProcesoPercent =
+    total > 0 ? Math.round((enProceso / total) * 100) : 0;
+  const cerradosPercent = total > 0 ? Math.round((cerrados / total) * 100) : 0;
+
+  return (
+    <div className="bg-white rounded-2xl shadow-sm p-5 md:p-6 border border-slate-200">
+      <h3 className="text-lg font-bold text-[#0F41A6] mb-1">
+        Estado operativo
+      </h3>
+
+      <p className="text-sm text-slate-500 mb-5">
+        Distribución actual de tickets por estatus.
+      </p>
+
+      <div className="space-y-4">
+        <div>
+          <div className="flex items-center justify-between text-sm mb-1">
+            <span className="font-semibold text-blue-700">Abiertos</span>
+            <span className="text-slate-500">
+              {abiertos} ({abiertosPercent}%)
+            </span>
+          </div>
+
+          <div className="h-3 bg-blue-50 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-blue-500 rounded-full transition-all"
+              style={{ width: `${abiertosPercent}%` }}
+            />
+          </div>
+        </div>
+
+        <div>
+          <div className="flex items-center justify-between text-sm mb-1">
+            <span className="font-semibold text-amber-700">En proceso</span>
+            <span className="text-slate-500">
+              {enProceso} ({enProcesoPercent}%)
+            </span>
+          </div>
+
+          <div className="h-3 bg-amber-50 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-amber-500 rounded-full transition-all"
+              style={{ width: `${enProcesoPercent}%` }}
+            />
+          </div>
+        </div>
+
+        <div>
+          <div className="flex items-center justify-between text-sm mb-1">
+            <span className="font-semibold text-emerald-700">Cerrados</span>
+            <span className="text-slate-500">
+              {cerrados} ({cerradosPercent}%)
+            </span>
+          </div>
+
+          <div className="h-3 bg-emerald-50 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-emerald-500 rounded-full transition-all"
+              style={{ width: `${cerradosPercent}%` }}
+            />
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -604,9 +708,11 @@ function TopClientsTable({
 }) {
   return (
     <div className="bg-white rounded-xl shadow p-5 border border-gray-200">
-      <h3 className="text-lg font-bold text-[#0F41A6] mb-5">
-        Top clientes con más tickets
-      </h3>
+      <h3 className="text-lg font-bold text-[#0F41A6] mb-2">Top 10 clientes</h3>
+
+      <p className="text-sm text-slate-500 mb-5">
+        Clientes con mayor volumen de tickets.
+      </p>
 
       {data.length === 0 ? (
         <p className="text-sm text-gray-500">
@@ -661,9 +767,13 @@ function AdvisorRankingTable({
 }) {
   return (
     <div className="bg-white rounded-xl shadow p-5 border border-gray-200">
-      <h3 className="text-lg font-bold text-[#0F41A6] mb-5">
+      <h3 className="text-lg font-bold text-[#0F41A6] mb-2">
         Ranking de asesores
       </h3>
+
+      <p className="text-sm text-slate-500 mb-5">
+        Distribución de carga y desempeño.
+      </p>
 
       {data.length === 0 ? (
         <p className="text-sm text-gray-500">
