@@ -5,6 +5,7 @@ import { supabase } from "./lib/supabase";
 import Navbar from "./components/Navbar";
 import DashboardCards from "./components/DashboardCards";
 import TicketsTable from "./components/TicketsTable";
+import TicketsFilters from "./components/TicketsFilters";
 import NewTicketForm from "./components/NewTicketForm";
 import DashboardSummary from "./components/DashboardSummary";
 import TicketDetailModal from "./components/TicketDetailModal";
@@ -541,107 +542,23 @@ export default function HomePage() {
                 </div>
               )}
 
-              <div className="bg-white rounded-xl shadow p-4 md:p-5 border border-gray-200">
-                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
-                  <div>
-                    <h2 className="text-lg font-bold text-[#0F41A6]">
-                      Filtros
-                    </h2>
-
-                    <p className="text-sm text-gray-500">
-                      Busca por folio, empresa, contacto o asunto.
-                    </p>
-                  </div>
-
-                  <div className="text-sm font-semibold text-[#0F41A6] bg-blue-50 px-3 py-2 rounded-lg">
-                    Mostrando {filteredTickets.length} de {tickets.length}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 lg:grid-cols-5 gap-3">
-                  <input
-                    type="text"
-                    placeholder="Buscar ticket..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="lg:col-span-1 w-full border border-[#618FCE]/40 rounded-lg p-3 text-[#0F41A6] bg-white outline-none focus:ring-2 focus:ring-[#0540F2]"
-                  />
-
-                  {advisor?.role === "admin" && (
-                    <select
-                      value={ticketView}
-                      onChange={(e) => {
-                        setTicketView(e.target.value);
-                        setAdvisorFilter("todos");
-                      }}
-                      className="w-full border border-[#618FCE]/40 rounded-lg p-3 text-[#0F41A6] bg-white outline-none focus:ring-2 focus:ring-[#0540F2]"
-                    >
-                      <option value="todos">Todos los tickets</option>
-                      <option value="mios">Mis tickets</option>
-                    </select>
-                  )}
-
-                  {advisor?.role === "admin" && (
-                    <select
-                      value={advisorFilter}
-                      onChange={(e) => {
-                        setAdvisorFilter(e.target.value);
-                        setTicketView("todos");
-                      }}
-                      className="w-full border border-[#618FCE]/40 rounded-lg p-3 text-[#0F41A6] bg-white outline-none focus:ring-2 focus:ring-[#0540F2]"
-                    >
-                      <option value="todos">Todos los asesores</option>
-
-                      {advisorsList.map((item) => (
-                        <option key={item.id} value={item.name}>
-                          {item.name}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-
-                  <select
-                    value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value)}
-                    className="w-full border border-[#618FCE]/40 rounded-lg p-3 text-[#0F41A6] bg-white outline-none focus:ring-2 focus:ring-[#0540F2]"
-                  >
-                    <option value="todos">Todos los estatus</option>
-                    <option value="1">Abiertos</option>
-                    <option value="2">En proceso</option>
-                    <option value="3">Cerrados</option>
-                  </select>
-
-                  <select
-                    value={priorityFilter}
-                    onChange={(e) => setPriorityFilter(e.target.value)}
-                    className="w-full border border-[#618FCE]/40 rounded-lg p-3 text-[#0F41A6] bg-white outline-none focus:ring-2 focus:ring-[#0540F2]"
-                  >
-                    <option value="todas">Todas las prioridades</option>
-                    <option value="Baja">Baja</option>
-                    <option value="Media">Media</option>
-                    <option value="Alta">Alta</option>
-                    <option value="Urgente">Urgente</option>
-                  </select>
-                </div>
-
-                <div className="mt-4 flex flex-col sm:flex-row gap-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchTerm("");
-                      setStatusFilter("todos");
-                      setPriorityFilter("todas");
-                      setTicketView("todos");
-                      setAdvisorFilter("todos");
-                    }}
-                    className="bg-white text-[#0F41A6] border border-[#618FCE]/40 hover:bg-[#F2F2F2] px-4 py-2 rounded-lg font-semibold transition"
-                  >
-                    Limpiar filtros
-                  </button>
-
-                  <ExportTicketsButton tickets={filteredTickets} />
-                </div>
-              </div>
+              <TicketsFilters
+                searchTerm={searchTerm}
+                setSearchTerm={setSearchTerm}
+                ticketView={ticketView}
+                setTicketView={setTicketView}
+                advisorFilter={advisorFilter}
+                setAdvisorFilter={setAdvisorFilter}
+                statusFilter={statusFilter}
+                setStatusFilter={setStatusFilter}
+                priorityFilter={priorityFilter}
+                setPriorityFilter={setPriorityFilter}
+                advisorsList={advisorsList}
+                advisorRole={advisor?.role}
+                ticketsCount={tickets.length}
+                filteredTicketsCount={filteredTickets.length}
+                filteredTickets={filteredTickets}
+              />
 
               <TicketsTable
                 tickets={paginatedTickets}

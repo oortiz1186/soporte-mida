@@ -67,30 +67,32 @@ function getPriorityClass(priority?: string | null) {
   return "bg-gray-100 text-gray-700 border-gray-200";
 }
 
-
 export default function TicketsTable({
   tickets,
   onSelectTicket,
   userRole,
 }: TicketsTableProps) {
   return (
-    <div className="bg-[#F2F2F2] rounded-xl shadow-lg p-4 md:p-6 mt-6 border border-[#618FCE]/20">
-      <h2 className="text-xl font-bold text-[#0F41A6] mb-4">
-        Tickets recientes
-      </h2>
+    <div className="bg-white rounded-2xl shadow-sm p-4 md:p-6 mt-6 border border-slate-200">
+      <div className="mb-5">
+        <h2 className="text-xl font-bold text-[#0F41A6]">Tickets recientes</h2>
+        <p className="text-sm text-slate-500 mt-1">
+          Lista de tickets registrados y asignados.
+        </p>
+      </div>
 
       <div className="hidden md:block overflow-x-auto">
-        <table className="w-full bg-white rounded-lg overflow-hidden">
-          <thead className="bg-[#0540F2] text-white">
+        <table className="w-full text-sm">
+          <thead className="bg-slate-50 text-slate-500 border-b border-slate-200">
             <tr>
-              <th className="text-left py-3 px-4">Ticket</th>
-              <th className="text-left py-3 px-4">Empresa</th>
-              <th className="text-left py-3 px-4">Asunto</th>
-              <th className="text-left py-3 px-4">Prioridad</th>
-              <th className="text-left py-3 px-4">Estatus</th>
+              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider">Ticket</th>
+              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider">Empresa</th>
+              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider">Asunto</th>
+              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider">Prioridad</th>
+              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider">Estatus</th>
               {userRole === "admin" && <th className="py-3 px-4">Asesor</th>}
-              <th className="text-left py-3 px-4">Fecha</th>
-              <th className="text-left py-3 px-4">Acción</th>
+              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider">Fecha</th>
+              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider">Acción</th>
             </tr>
           </thead>
 
@@ -98,16 +100,14 @@ export default function TicketsTable({
             {tickets.map((ticket, index) => (
               <tr
                 key={ticket.id}
-                className={`border-b text-[#0F41A6] ${
-                  index % 2 === 0 ? "bg-white" : "bg-[#F2F2F2]"
-                }`}
+                className="border-b border-slate-100 text-slate-700 hover:bg-slate-50 transition"
               >
                 <td className="py-3 px-4">
-                  <span className="font-bold text-[#0540F2]">
+                  <span className="font-semibold text-[#0540F2] tracking-wide">
                     {ticket.ticket_number || "-"}
                   </span>
                 </td>
-                <td className="py-3 px-4 font-medium">
+                <td className="py-3 px-4 font-semibold text-slate-800">
                   {ticket.company_name || ticket.client_name || "-"}
                 </td>
                 <td className="py-3 px-4">{ticket.subject || "-"}</td>
@@ -132,7 +132,7 @@ export default function TicketsTable({
                 {userRole === "admin" && (
                   <td className="py-3 px-4">{ticket.assigned_by || "-"}</td>
                 )}
-                <td className="py-3 px-4">
+                <td className="py-3 px-4 text-slate-500 text-sm">
                   {ticket.created_at
                     ? new Date(ticket.created_at).toLocaleDateString()
                     : "-"}
@@ -141,9 +141,9 @@ export default function TicketsTable({
                   <button
                     type="button"
                     onClick={() => onSelectTicket(ticket)}
-                    className="bg-[#0540F2] hover:bg-[#0F41A6] text-white px-3 py-2 rounded-lg text-sm font-semibold transition"
+                    className="bg-[#0540F2] hover:bg-[#0436cc] text-white px-4 py-2 rounded-xl text-sm font-medium transition"
                   >
-                    Atender
+                    Ver ticket
                   </button>
                 </td>
               </tr>
