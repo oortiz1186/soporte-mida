@@ -1,4 +1,5 @@
 "use client";
+import { infoEmpresa } from "../config/empresa";
 
 type TopbarProps = {
   activeSection: string;
@@ -32,7 +33,7 @@ export default function Topbar({ activeSection, onMenuClick }: TopbarProps) {
       </div>
 
       <div className="text-xs sm:text-sm text-gray-500 text-right">
-        MIDA Tech Consulting
+        {infoEmpresa.nombre}
       </div>
     </header>
   );

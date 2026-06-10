@@ -1,4 +1,8 @@
 import ExportTicketsButton from "./ExportTicketsButton";
+import {
+  TICKET_PRIORITIES,
+  TICKET_STATUS,
+} from "../components/config/ticketOptions";
 
 type Advisor = {
   id: string;
@@ -109,10 +113,13 @@ export default function TicketsFilters({
           onChange={(e) => setStatusFilter(e.target.value)}
           className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
         >
-          <option value="todos">Todos los estatus</option>
-          <option value="1">Abiertos</option>
-          <option value="2">En proceso</option>
-          <option value="3">Cerrados</option>
+          <option value="">Todos los estatus</option>
+
+          {TICKET_STATUS.map((status) => (
+            <option key={status.id} value={status.id}>
+              {status.label}
+            </option>
+          ))}
         </select>
 
         <select
@@ -120,11 +127,13 @@ export default function TicketsFilters({
           onChange={(e) => setPriorityFilter(e.target.value)}
           className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
         >
-          <option value="todas">Todas las prioridades</option>
-          <option value="Baja">Baja</option>
-          <option value="Media">Media</option>
-          <option value="Alta">Alta</option>
-          <option value="Urgente">Urgente</option>
+          <option value="">Todas las prioridades</option>
+
+          {TICKET_PRIORITIES.map((priority) => (
+            <option key={priority} value={priority}>
+              {priority}
+            </option>
+          ))}
         </select>
 
         <div className="flex items-center gap-2">

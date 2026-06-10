@@ -1,5 +1,7 @@
 "use client";
 
+import { infoEmpresa } from "../config/empresa";
+
 type SidebarProps = {
   activeSection: string;
   onSectionChange: (section: string) => void;
@@ -13,7 +15,7 @@ type SidebarProps = {
 const menuItems = [
   { label: "Dashboard", key: "dashboard" },
   { label: "Tickets", key: "tickets" },
-  
+
   { label: "Reportes", key: "reportes" },
   { label: "Asesores", key: "asesores", adminOnly: true },
   //{ label: "Configuración", key: "configuracion", adminOnly: true },
@@ -55,14 +57,16 @@ export default function Sidebar({
         <div className="p-5 border-b">
           <div className="flex justify-center mb-4">
             <img
-              src="/logo-mida.svg"
-              alt="MIDA"
+              src={infoEmpresa.logoSvg}
+              alt={infoEmpresa.legal}
               className="h-12 w-auto max-w-[160px]"
             />
           </div>
 
           <div className="text-center">
-            <h1 className="text-lg font-bold text-[#0F41A6]">Soporte MIDA</h1>
+            <h1 className="text-lg font-bold text-[#0F41A6]">
+              {infoEmpresa.nombreSistemaSoporte}
+            </h1>
 
             <p className="text-sm text-gray-500">Panel administrativo</p>
           </div>
@@ -71,7 +75,7 @@ export default function Sidebar({
             <p className="text-xs text-gray-500">Asesor</p>
 
             <p className="text-sm font-semibold text-[#0F41A6] truncate">
-              {advisorName || "Usuario"}
+              {advisorName || infoEmpresa.asesorPredeterminado}
             </p>
 
             <button

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { supabase } from "../lib/supabase";
+import { CONTACT_CHANNELS, TICKET_PRIORITIES } from "../components/config/ticketOptions";
 //import Toast from "../components/Toast";
 
 type Props = {
@@ -160,11 +161,11 @@ export default function NewTicketForm({
                 value={contactChannel}
                 onChange={(e) => setContactChannel(e.target.value)}
               >
-                <option>WhatsApp</option>
-                <option>Teléfono</option>
-                <option>Correo</option>
-                <option>Presencial</option>
-                <option>Remoto</option>
+                {CONTACT_CHANNELS.map((channel) => (
+                  <option key={channel} value={channel}>
+                    {channel}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
@@ -199,10 +200,11 @@ export default function NewTicketForm({
                 value={priority}
                 onChange={(e) => setPriority(e.target.value)}
               >
-                <option>Baja</option>
-                <option>Media</option>
-                <option>Alta</option>
-                <option>Urgente</option>
+                {TICKET_PRIORITIES.map((priority) => (
+                  <option key={priority} value={priority}>
+                    {priority}
+                  </option>
+                ))}
               </select>
             </div>
           </div>

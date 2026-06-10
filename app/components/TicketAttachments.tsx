@@ -1,4 +1,5 @@
 "use client";
+import { infoEmpresa } from "../components/config/empresa";
 
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
@@ -56,8 +57,11 @@ export default function TicketAttachments({
 
     if (!file) return;
 
-    if (file.size > 10 * 1024 * 1024) {
-      showToast("El archivo no debe superar los 10 MB.", "error");
+    if (file.size > infoEmpresa.limiteArchivoMb * 1024 * 1024) {
+      showToast(
+        `El archivo no debe superar los ${infoEmpresa.limiteArchivoMb} MB.`,
+        "error",
+      );
       return;
     }
 
@@ -67,7 +71,7 @@ export default function TicketAttachments({
     const filePath = `${ticketId}/${Date.now()}-${safeName}`;
 
     const { error: uploadError } = await supabase.storage
-      .from("ticket-files")
+      .from(infoEmpresa.storageTicketsBucket)
       .upload(filePath, file);
 
     if (uploadError) {
@@ -104,7 +108,7 @@ export default function TicketAttachments({
 
   async function downloadFile(filePath: string) {
     const { data, error } = await supabase.storage
-      .from("ticket-files")
+      .from(infoEmpresa.storageTicketsBucket)
       .createSignedUrl(filePath, 60);
 
     if (error || !data?.signedUrl) {
@@ -117,7 +121,7 @@ export default function TicketAttachments({
 
   async function deleteFile(attachment: Attachment) {
     const { error: storageError } = await supabase.storage
-      .from("ticket-files")
+      .from(infoEmpresa.storageTicketsBucket)
       .remove([attachment.file_path]);
 
     if (storageError) {
@@ -158,7 +162,7 @@ export default function TicketAttachments({
           {uploading ? "Subiendo..." : "Adjuntar archivo"}
           <input
             type="file"
-            accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.doc,.docx,.xls,.xlsx,.log,.zip"
+            accept={infoEmpresa.extensionesAdjuntosPermitidas}
             className="hidden"
             onChange={uploadFile}
             disabled={uploading}
@@ -181,8 +185,7 @@ export default function TicketAttachments({
             <div>
               <p className="font-semibold text-sm">{file.file_name}</p>
               <p className="text-xs text-[#0F41A6]/60">
-                {formatSize(file.file_size)} ·{" "}
-                {file.uploaded_by || "Asesor"} ·{" "}
+                {formatSize(file.file_size)} · {file.uploaded_by || "Asesor"} ·{" "}
                 {file.created_at
                   ? new Date(file.created_at).toLocaleString()
                   : ""}
