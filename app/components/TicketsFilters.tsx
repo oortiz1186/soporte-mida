@@ -136,7 +136,7 @@ export default function TicketsFilters({
             Limpiar
           </button>
 
-          <div className="h-[42px] [&>button]:h-full [&>button]:px-4 [&>button]:py-0 [&>button]:rounded-xl [&>button]:text-sm">
+          <div className="h-[42px] [&>button]:h-full [&>button]:px-3 [&>button]:py-0 [&>button]:rounded-xl [&>button]:text-sm [&>button]:bg-white [&>button]:text-[#0F41A6] [&>button]:border [&>button]:border-slate-200 [&>button]:hover:bg-slate-50">
             <ExportTicketsButton tickets={filteredTickets} />
           </div>
         </div>

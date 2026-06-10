@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
+import TicketAttachments from "./TicketAttachments";
 import Toast from "../components/Toast";
 
 type Ticket = {
@@ -573,6 +574,14 @@ Gracias por contactar a Soporte MIDA.
               </div>
             </div>
           </section>
+
+          <TicketAttachments
+            ticketId={ticket.id}
+            ticketNumber={ticket.ticket_number}
+            advisorName={advisorName}
+            advisorUserId={advisorUserId}
+            showToast={showToast}
+          />
 
           <section className="bg-white rounded-xl p-4 border border-[#618FCE]/20">
             <h3 className="font-bold mb-3">Comentarios del ticket</h3>

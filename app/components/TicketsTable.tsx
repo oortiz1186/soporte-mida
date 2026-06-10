@@ -73,9 +73,9 @@ export default function TicketsTable({
   userRole,
 }: TicketsTableProps) {
   return (
-    <div className="bg-white rounded-2xl shadow-sm p-4 md:p-6 mt-6 border border-slate-200">
+    <div className="bg-white rounded-2xl shadow-sm p-4 md:p-5 mt-4 border border-slate-200">
       <div className="mb-5">
-        <h2 className="text-xl font-bold text-[#0F41A6]">Tickets recientes</h2>
+        <h2 className="text-lg font-bold text-[#0F41A6]">Tickets recientes</h2>
         <p className="text-sm text-slate-500 mt-1">
           Lista de tickets registrados y asignados.
         </p>
@@ -85,14 +85,28 @@ export default function TicketsTable({
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-slate-500 border-b border-slate-200">
             <tr>
-              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider">Ticket</th>
-              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider">Empresa</th>
-              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider">Asunto</th>
-              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider">Prioridad</th>
-              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider">Estatus</th>
+              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider">
+                Ticket
+              </th>
+              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider">
+                Empresa
+              </th>
+              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider">
+                Asunto
+              </th>
+              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider">
+                Prioridad
+              </th>
+              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider">
+                Estatus
+              </th>
               {userRole === "admin" && <th className="py-3 px-4">Asesor</th>}
-              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider">Fecha</th>
-              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider">Acción</th>
+              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider">
+                Fecha
+              </th>
+              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider">
+                Acción
+              </th>
             </tr>
           </thead>
 
@@ -102,15 +116,17 @@ export default function TicketsTable({
                 key={ticket.id}
                 className="border-b border-slate-100 text-slate-700 hover:bg-slate-50 transition"
               >
-                <td className="py-3 px-4">
-                  <span className="font-semibold text-[#0540F2] tracking-wide">
+                <td className="py-4 px-4">
+                  <span className="font-bold text-[#0540F2] text-base">
                     {ticket.ticket_number || "-"}
                   </span>
                 </td>
                 <td className="py-3 px-4 font-semibold text-slate-800">
                   {ticket.company_name || ticket.client_name || "-"}
                 </td>
-                <td className="py-3 px-4">{ticket.subject || "-"}</td>
+                <td className="py-3 px-4 text-slate-500">
+                  {ticket.subject || "-"}
+                </td>
                 <td className="py-3 px-4">
                   <span
                     className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${getPriorityClass(
@@ -130,9 +146,11 @@ export default function TicketsTable({
                   </span>
                 </td>
                 {userRole === "admin" && (
-                  <td className="py-3 px-4">{ticket.assigned_by || "-"}</td>
+                  <td className="py-3 px-4 text-slate-500">
+                    {ticket.assigned_by || "-"}
+                  </td>
                 )}
-                <td className="py-3 px-4 text-slate-500 text-sm">
+                <td className="py-3 px-4 text-slate-400 text-sm">
                   {ticket.created_at
                     ? new Date(ticket.created_at).toLocaleDateString()
                     : "-"}
@@ -141,7 +159,7 @@ export default function TicketsTable({
                   <button
                     type="button"
                     onClick={() => onSelectTicket(ticket)}
-                    className="bg-[#0540F2] hover:bg-[#0436cc] text-white px-4 py-2 rounded-xl text-sm font-medium transition"
+                    className="bg-blue-50 hover:bg-blue-100 text-[#0540F2] px-4 py-2 rounded-xl text-sm font-semibold transition"
                   >
                     Ver ticket
                   </button>

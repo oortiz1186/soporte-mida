@@ -479,9 +479,9 @@ export default function HomePage() {
                     <button
                       type="button"
                       onClick={() => cargarTickets()}
-                      className="px-4 py-2 rounded-lg border border-[#618FCE]/40 text-[#0F41A6] font-semibold hover:bg-blue-50 transition"
+                      className="px-3 py-2 rounded-lg border border-slate-200 text-slate-500 text-sm font-medium hover:bg-slate-50 transition"
                     >
-                      Actualizar
+                      Refrescar
                     </button>
 
                     <button

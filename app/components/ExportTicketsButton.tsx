@@ -145,9 +145,9 @@ export default function ExportTicketsButton({ tickets }: Props) {
         type="button"
         onClick={exportarExcel}
         disabled={tickets.length === 0}
-        className="bg-green-600 text-white hover:bg-green-700 px-4 py-2 rounded-lg font-semibold transition disabled:opacity-50"
+        className="bg-white text-[#0F41A6] border border-slate-200 hover:bg-slate-50 px-3 py-2 rounded-xl text-sm font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed"
       >
-        Exportar Excel
+        Exportar
       </button>
     </div>
   );
