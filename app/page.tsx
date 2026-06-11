@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import CatalogsManager from "./components/settings/CatalogsManager";
 import { supabase } from "./lib/supabase";
 import Navbar from "./components/Navbar";
 import DashboardCards from "./components/DashboardCards";
@@ -621,12 +622,7 @@ export default function HomePage() {
           )}
 
           {activeSection === "configuracion" && (
-            <div className="bg-white rounded-xl shadow p-6 border border-gray-200">
-              <h2 className="text-xl font-bold mb-2">Configuración</h2>
-              <p className="text-gray-500">
-                Aquí agregaremos la configuración general del sistema.
-              </p>
-            </div>
+            <CatalogsManager showToast={showToast} />
           )}
 
           {confirmDialog && (
