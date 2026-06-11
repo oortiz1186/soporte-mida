@@ -113,10 +113,10 @@ export default function TicketsFilters({
           onChange={(e) => setStatusFilter(e.target.value)}
           className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
         >
-          <option value="">Todos los estatus</option>
+          <option value="todos">Todos los estatus</option>
 
           {TICKET_STATUS.map((status) => (
-            <option key={status.id} value={status.id}>
+            <option key={status.id} value={String(status.id)}>
               {status.label}
             </option>
           ))}
@@ -127,7 +127,7 @@ export default function TicketsFilters({
           onChange={(e) => setPriorityFilter(e.target.value)}
           className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
         >
-          <option value="">Todas las prioridades</option>
+          <option value="todas">Todas las prioridades</option>
 
           {TICKET_PRIORITIES.map((priority) => (
             <option key={priority} value={priority}>
