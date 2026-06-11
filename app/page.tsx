@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import CatalogsManager from "./components/settings/CatalogsManager";
 import { supabase } from "./lib/supabase";
 import Navbar from "./components/Navbar";
+import { useIdleLogout } from "./hooks/useIdleLogout";
 import DashboardCards from "./components/DashboardCards";
 import TicketsTable from "./components/TicketsTable";
 import TicketsFilters from "./components/TicketsFilters";
@@ -71,6 +72,14 @@ export default function HomePage() {
   const [advisorStats, setAdvisorStats] = useState<
     { name: string; total: number }[]
   >([]);
+
+  useIdleLogout({
+    timeoutHours: 8,
+    warningMinutes: 5,
+    onWarning: () => {
+      showToast("Tu sesión se cerrará en 5 minutos por inactividad.", "info");
+    },
+  });
 
   async function cargarTickets(currentAdvisor = advisor) {
     setRefreshing(true);
