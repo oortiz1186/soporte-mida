@@ -196,18 +196,24 @@ export default function HomePage() {
   }
 
   async function updateAdvisor(advisor: any) {
-    const { error } = await supabase
-      .from("advisors")
-      .update({
+    const response = await fetch("/api/advisors/update", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        id: advisor.id,
+        user_id: advisor.user_id,
         name: advisor.name,
         email: advisor.email,
         role: advisor.role,
-      })
-      .eq("id", advisor.id);
+      }),
+    });
 
-    if (error) {
-      showToast("No se pudo actualizar el asesor.", "error");
+    const result = await response.json();
 
+    if (!response.ok) {
+      showToast(result.error || "No se pudo actualizar el asesor.", "error");
       return;
     }
 
