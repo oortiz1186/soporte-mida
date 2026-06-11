@@ -39,11 +39,13 @@ const catalogs: CatalogConfig[] = [
 
 type Props = {
   showToast: (message: string, type?: "success" | "error" | "info") => void;
+  hideHeader?: boolean;
 };
 
-export default function CatalogsManager({ showToast }: Props) {
-  const [activeCatalog, setActiveCatalog] =
-    useState<CatalogConfig>(catalogs[0]);
+export default function CatalogsManager({ showToast, hideHeader }: Props) {
+  const [activeCatalog, setActiveCatalog] = useState<CatalogConfig>(
+    catalogs[0],
+  );
 
   const [items, setItems] = useState<CatalogItem[]>([]);
   const [newValue, setNewValue] = useState("");
@@ -146,18 +148,20 @@ export default function CatalogsManager({ showToast }: Props) {
 
     showToast(
       item.active ? "Valor desactivado." : "Valor activado.",
-      "success"
+      "success",
     );
   }
 
   return (
     <div className="space-y-6">
-      <div className="bg-white rounded-2xl shadow-sm p-5 border border-slate-200">
-        <h2 className="text-xl font-bold text-[#0F41A6]">Configuración</h2>
-        <p className="text-sm text-slate-500">
-          Administra los catálogos usados en la creación de tickets.
-        </p>
-      </div>
+      {!hideHeader && (
+        <div className="bg-white rounded-2xl shadow-sm p-5 border border-slate-200">
+          <h2 className="text-xl font-bold text-[#0F41A6]">Configuración</h2>
+          <p className="text-sm text-slate-500">
+            Administra los catálogos usados en la creación de tickets.
+          </p>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-6">
         <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 h-fit">

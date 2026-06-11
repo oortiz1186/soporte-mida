@@ -27,9 +27,9 @@ export function useIdleLogout({
     const timeoutMs = timeoutHours * 60 * 60 * 1000;
     const warningMs = Math.max(timeoutMs - warningMinutes * 60 * 1000, 0);
 
-    let logoutTimer: ReturnType<typeof window.setTimeout>;
-    let warningTimer: ReturnType<typeof window.setTimeout>;
-
+    let warningTimer: ReturnType<typeof window.setTimeout> | null = null;
+    let logoutTimer: ReturnType<typeof window.setTimeout> | null = null;
+    
     async function logoutByInactivity() {
       await supabase.auth.signOut();
       window.location.href = "/login";
