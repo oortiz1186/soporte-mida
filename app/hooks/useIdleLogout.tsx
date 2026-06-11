@@ -27,17 +27,22 @@ export function useIdleLogout({
     const timeoutMs = timeoutHours * 60 * 60 * 1000;
     const warningMs = Math.max(timeoutMs - warningMinutes * 60 * 1000, 0);
 
-    let warningTimer: ReturnType<typeof window.setTimeout> | null = null;
-    let logoutTimer: ReturnType<typeof window.setTimeout> | null = null;
-    
+    let logoutTimer: number | null = null;
+    let warningTimer: number | null = null;
+
     async function logoutByInactivity() {
       await supabase.auth.signOut();
       window.location.href = "/login";
     }
 
     function resetTimers() {
-      window.clearTimeout(logoutTimer);
-      window.clearTimeout(warningTimer);
+      if (logoutTimer) {
+        window.clearTimeout(logoutTimer);
+      }
+
+      if (warningTimer) {
+        window.clearTimeout(warningTimer);
+      }
 
       if (warningMs > 0) {
         warningTimer = window.setTimeout(() => {
@@ -57,9 +62,13 @@ export function useIdleLogout({
     });
 
     return () => {
-      window.clearTimeout(logoutTimer);
-      window.clearTimeout(warningTimer);
+      if (logoutTimer) {
+        window.clearTimeout(logoutTimer);
+      }
 
+      if (warningTimer) {
+        window.clearTimeout(warningTimer);
+      }
       ACTIVITY_EVENTS.forEach((eventName) => {
         window.removeEventListener(eventName, resetTimers);
       });
