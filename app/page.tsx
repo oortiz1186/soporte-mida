@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import CatalogsManager from "./components/settings/CatalogsManager";
+import SettingsManager from "../app/components/settings/SettingManager";
 import { supabase } from "./lib/supabase";
 import Navbar from "./components/Navbar";
 import { useIdleLogout } from "./hooks/useIdleLogout";
@@ -49,6 +49,7 @@ export default function HomePage() {
   const [urgentes, setUrgentes] = useState(0);
   const [altaPrioridad, setAltaPrioridad] = useState(0);
   const [ticketsHoy, setTicketsHoy] = useState(0);
+  const [sessionTimeoutHours, setSessionTimeoutHours] = useState(8);
   const [bajaPrioridad, setBajaPrioridad] = useState(0);
   const [credentialsModal, setCredentialsModal] = useState<{
     name: string;
@@ -74,12 +75,29 @@ export default function HomePage() {
   >([]);
 
   useIdleLogout({
-    timeoutHours: 8,
+    timeoutHours: sessionTimeoutHours,
     warningMinutes: 5,
     onWarning: () => {
       showToast("Tu sesión se cerrará en 5 minutos por inactividad.", "info");
     },
   });
+
+  async function cargarConfiguracionSistema() {
+    const { data, error } = await supabase
+      .from("system_settings")
+      .select("session_timeout_hours")
+      .limit(1)
+      .maybeSingle();
+
+    if (error) {
+      console.error(error.message);
+      return;
+    }
+
+    if (data?.session_timeout_hours) {
+      setSessionTimeoutHours(Number(data.session_timeout_hours));
+    }
+  }
 
   async function cargarTickets(currentAdvisor = advisor) {
     setRefreshing(true);
@@ -317,6 +335,7 @@ export default function HomePage() {
       }
 
       setAdvisor(data);
+      await cargarConfiguracionSistema();
       await cargarTickets(data);
       await cargarActividadReciente();
       await cargarAsesores();
@@ -631,7 +650,10 @@ export default function HomePage() {
           )}
 
           {activeSection === "configuracion" && (
-            <CatalogsManager showToast={showToast} />
+            <SettingsManager
+              showToast={showToast}
+              onSessionTimeoutChange={setSessionTimeoutHours}
+            />
           )}
 
           {confirmDialog && (

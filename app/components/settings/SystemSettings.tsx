@@ -117,7 +117,6 @@ export default function SystemSettings({
             onChange={(e) => setSessionTimeoutHours(e.target.value)}
             className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
           >
-            <option value="0.003">10 segundos prueba</option>
             <option value="0.5">30 minutos</option>
             <option value="1">1 hora</option>
             <option value="2">2 horas</option>
