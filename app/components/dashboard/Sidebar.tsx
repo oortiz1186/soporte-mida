@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { infoEmpresa } from "../config/empresa";
+import { supabase } from "../../lib/supabase";
 
 type SidebarProps = {
   activeSection: string;
@@ -30,6 +32,30 @@ export default function Sidebar({
   advisorName,
   onLogout,
 }: SidebarProps) {
+  const [logoUrl, setLogoUrl] = useState(infoEmpresa.logoSvg);
+  const [systemName, setSystemName] = useState(
+    infoEmpresa.nombreSistemaSoporte,
+  );
+
+  useEffect(() => {
+    async function loadBranding() {
+      const { data } = await supabase
+        .from("system_settings")
+        .select("logo_url, system_name")
+        .limit(1)
+        .maybeSingle();
+
+      if (data?.logo_url) {
+        setLogoUrl(data.logo_url);
+      }
+
+      if (data?.system_name) {
+        setSystemName(data.system_name);
+      }
+    }
+
+    loadBranding();
+  }, []);
   const visibleMenuItems = menuItems.filter(
     (item) => !item.adminOnly || userRole === "admin",
   );
@@ -57,7 +83,7 @@ export default function Sidebar({
         <div className="p-5 border-b">
           <div className="flex justify-center mb-4">
             <img
-              src={infoEmpresa.logoSvg}
+              src={logoUrl}
               alt={infoEmpresa.legal}
               className="h-12 w-auto max-w-[160px]"
             />
@@ -65,7 +91,7 @@ export default function Sidebar({
 
           <div className="text-center">
             <h1 className="text-lg font-bold text-[#0F41A6]">
-              {infoEmpresa.nombreSistemaSoporte}
+              {systemName}
             </h1>
 
             <p className="text-sm text-gray-500">Panel administrativo</p>

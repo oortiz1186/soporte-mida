@@ -571,6 +571,8 @@ export default function HomePage() {
                         advisorUserId={advisor?.user_id}
                         showToast={showToast}
                         advisorEmail={advisor?.email}
+                        advisorRole={advisor?.role}
+                        advisorsList={advisorsList}
                       />
                     </div>
                   </div>
@@ -701,6 +703,8 @@ export default function HomePage() {
               advisorName={advisor?.name}
               advisorUserId={advisor?.user_id}
               advisorEmail={advisor?.email}
+              advisorRole={advisor?.role}
+              advisorsList={advisorsList}
               onClose={() => setSelectedTicket(null)}
               onUpdated={async () => {
                 await cargarTickets();

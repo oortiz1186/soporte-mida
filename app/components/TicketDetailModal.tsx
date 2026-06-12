@@ -24,6 +24,7 @@ type Ticket = {
   assigned_by?: string | null;
   contact_channel?: string | null;
   created_at?: string | null;
+  user_id?: string | null;
 };
 
 type TicketComment = {
@@ -50,6 +51,14 @@ type Props = {
   onUpdated: () => void;
   showToast: (message: string, type?: "success" | "error" | "info") => void;
   advisorEmail?: string;
+  advisorRole?: string;
+  advisorsList?: {
+    id: string;
+    user_id?: string | null;
+    name: string;
+    email?: string | null;
+    active?: boolean | null;
+  }[];
 };
 
 export default function TicketDetailModal({
@@ -60,12 +69,18 @@ export default function TicketDetailModal({
   onUpdated,
   showToast,
   advisorEmail,
+  advisorRole,
+  advisorsList = [],
 }: Props) {
   const [cause, setCause] = useState(ticket.cause || "");
   const [solution, setSolution] = useState(ticket.solution || "");
   const [observations, setObservations] = useState(ticket.observations || "");
   const [statusId, setStatusId] = useState(ticket.status_id || 1);
   const [saving, setSaving] = useState(false);
+  const [assignedUserId, setAssignedUserId] = useState(ticket.user_id || "");
+  const [assignedAdvisorName, setAssignedAdvisorName] = useState(
+    ticket.assigned_by || "",
+  );
   const [comments, setComments] = useState<TicketComment[]>([]);
   const [newComment, setNewComment] = useState("");
   const [loadingComments, setLoadingComments] = useState(false);
@@ -90,6 +105,21 @@ export default function TicketDetailModal({
   async function guardarCambios() {
     setSaving(true);
 
+    const selectedAdvisor =
+      advisorRole === "admin"
+        ? advisorsList.find((item) => item.user_id === assignedUserId)
+        : null;
+
+    const finalUserId =
+      advisorRole === "admin"
+        ? selectedAdvisor?.user_id || null
+        : ticket.user_id || null;
+
+    const finalAdvisorName =
+      advisorRole === "admin"
+        ? selectedAdvisor?.name || null
+        : ticket.assigned_by || null;
+
     const { error } = await supabase
       .from("tickets")
       .update({
@@ -97,6 +127,8 @@ export default function TicketDetailModal({
         solution: solution.trim() || null,
         observations: observations.trim() || null,
         status_id: statusId,
+        user_id: finalUserId,
+        assigned_by: finalAdvisorName,
         closed_at: statusId === 3 ? new Date().toISOString() : null,
         end_time: statusId === 3 ? new Date().toTimeString().slice(0, 8) : null,
         duration:
@@ -160,6 +192,25 @@ export default function TicketDetailModal({
           }),
         });
       }
+    }
+
+    if (
+      advisorRole === "admin" &&
+      (ticket.user_id !== finalUserId ||
+        ticket.assigned_by !== finalAdvisorName)
+    ) {
+      await supabase.from("ticket_activity").insert([
+        {
+          ticket_id: ticket.id,
+          ticket_number: ticket.ticket_number || null,
+          activity_type: "ticket_reassigned",
+          description: `Ticket reasignado de ${
+            ticket.assigned_by || "Sin asignar"
+          } a ${finalAdvisorName || "Sin asignar"}`,
+          advisor_name: advisorName || null,
+          user_id: advisorUserId || null,
+        },
+      ]);
     }
 
     onUpdated();
@@ -433,6 +484,9 @@ Gracias por contactar a Soporte MIDA.
     if (type === "comment_added") return "💬";
     if (type === "status_changed") return "🔄";
     if (type === "ticket_closed") return "✅";
+    if (type === "ticket_assigned") return "👤";
+    if (type === "ticket_reassigned") return "🔁";
+    if (type === "ticket_created_unassigned") return "⚪";
     return "📝";
   }
 
@@ -447,6 +501,13 @@ Gracias por contactar a Soporte MIDA.
 
     if (type === "ticket_closed") {
       return "bg-green-50 border-green-200";
+    }
+    if (type === "ticket_assigned" || type === "ticket_reassigned") {
+      return "bg-purple-50 border-purple-200";
+    }
+
+    if (type === "ticket_created_unassigned") {
+      return "bg-slate-50 border-slate-200";
     }
 
     return "bg-[#F2F2F2] border-[#618FCE]/20";
@@ -520,6 +581,40 @@ Gracias por contactar a Soporte MIDA.
 
           <section className="bg-white rounded-xl p-4 border border-[#618FCE]/20">
             <h3 className="font-bold mb-3">Seguimiento</h3>
+
+            {advisorRole === "admin" && (
+              <div>
+                <label className="block text-sm font-semibold mb-1">
+                  Asignar asesor
+                </label>
+
+                <select
+                  value={assignedUserId}
+                  onChange={(e) => {
+                    const userId = e.target.value;
+
+                    setAssignedUserId(userId);
+
+                    const selected = advisorsList.find(
+                      (item) => item.user_id === userId,
+                    );
+
+                    setAssignedAdvisorName(selected?.name || "");
+                  }}
+                  className="w-full border border-[#618FCE]/40 rounded-lg p-3 bg-white outline-none focus:ring-2 focus:ring-[#0540F2]"
+                >
+                  <option value="">Sin asignar</option>
+
+                  {advisorsList
+                    .filter((item) => item.active !== false && item.user_id)
+                    .map((item) => (
+                      <option key={item.id} value={item.user_id || ""}>
+                        {item.name}
+                      </option>
+                    ))}
+                </select>
+              </div>
+            )}
 
             <div className="space-y-4">
               <div>

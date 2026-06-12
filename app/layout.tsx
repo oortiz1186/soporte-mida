@@ -10,8 +10,10 @@ const dmSans = DM_Sans({
 export const metadata: Metadata = {
   metadataBase: new URL(infoEmpresa.dominio),
   title: "Soporte MIDA",
-  description:
-    "MIDA",
+  description: "MIDA",
+  icons: {
+     icon: "/api/favicon",
+  },
 };
 
 export default function RootLayout({

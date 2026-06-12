@@ -11,6 +11,14 @@ type Props = {
   advisorUserId?: string;
   showToast: (message: string, type?: "success" | "error" | "info") => void;
   advisorEmail?: string;
+  advisorRole?: string;
+  advisorsList?: {
+    id: string;
+    user_id?: string | null;
+    name: string;
+    email?: string | null;
+    active?: boolean | null;
+  }[];
 };
 
 type CatalogOption = {
@@ -30,6 +38,8 @@ export default function NewTicketForm({
   advisorUserId,
   showToast,
   advisorEmail,
+  advisorRole,
+  advisorsList = [],
 }: Props) {
   const [companyName, setCompanyName] = useState("");
   const [contactPerson, setContactPerson] = useState("");
@@ -42,6 +52,11 @@ export default function NewTicketForm({
   const [priority, setPriority] = useState("Media");
   const [saving, setSaving] = useState(false);
   const [loadingCatalogs, setLoadingCatalogs] = useState(true);
+
+  const [assignedUserId, setAssignedUserId] = useState(advisorUserId || "");
+  const [assignedAdvisorName, setAssignedAdvisorName] = useState(
+    advisorName || "",
+  );
 
   const [companies, setCompanies] = useState<CatalogOption[]>([]);
   const [systems, setSystems] = useState<CatalogOption[]>([]);
@@ -163,6 +178,21 @@ export default function NewTicketForm({
 
     setSaving(true);
 
+    const selectedAdvisor =
+      advisorRole === "admin"
+        ? advisorsList.find((item) => item.user_id === assignedUserId)
+        : null;
+
+    const finalUserId =
+      advisorRole === "admin"
+        ? selectedAdvisor?.user_id || advisorUserId || null
+        : advisorUserId || null;
+
+    const finalAdvisorName =
+      advisorRole === "admin"
+        ? selectedAdvisor?.name || advisorName || null
+        : advisorName || null;
+
     const { data: createdTicket, error } = await supabase
       .from("tickets")
       .insert([
@@ -177,8 +207,8 @@ export default function NewTicketForm({
           contact_channel: contactChannel,
           priority,
           status_id: 1,
-          user_id: advisorUserId || null,
-          assigned_by: advisorName || null,
+          user_id: finalUserId,
+          assigned_by: finalAdvisorName,
           start_time: new Date().toTimeString().slice(0, 8),
           client_email: clientEmail.trim() || null,
         },
@@ -191,6 +221,23 @@ export default function NewTicketForm({
     if (error) {
       showToast(error.message, "error");
       return;
+    }
+
+    if (createdTicket) {
+      await supabase.from("ticket_activity").insert([
+        {
+          ticket_id: createdTicket.id,
+          ticket_number: createdTicket.ticket_number || null,
+          activity_type: finalAdvisorName
+            ? "ticket_assigned"
+            : "ticket_created_unassigned",
+          description: finalAdvisorName
+            ? `Ticket asignado inicialmente a ${finalAdvisorName}`
+            : "Ticket creado sin asesor asignado",
+          advisor_name: advisorName || null,
+          user_id: advisorUserId || null,
+        },
+      ]);
     }
 
     if (clientEmail.trim()) {
@@ -268,22 +315,24 @@ export default function NewTicketForm({
                 ))}
               </select>
 
-              <div className="flex flex-col sm:flex-row gap-2 mt-2">
+              <div className="mt-2 flex items-center gap-2">
                 <input
-                  className={inputClass}
+                  className={`${inputClass} h-10 text-sm py-2`}
                   placeholder="Nueva empresa"
                   value={newCompanyName}
                   onChange={(e) => setNewCompanyName(e.target.value)}
                 />
                 <button
                   type="button"
-                  className={smallButtonClass}
+                  className="h-10 shrink-0 bg-[#0F41A6] hover:bg-[#0540F2] text-white px-3 rounded-lg text-sm font-semibold transition disabled:opacity-60"
                   onClick={() =>
                     agregarCatalogo(
                       "ticket_companies",
                       newCompanyName,
                       (option) => {
-                        setCompanies((current) => addOrReplaceOption(current, option));
+                        setCompanies((current) =>
+                          addOrReplaceOption(current, option),
+                        );
                         setCompanyName(option.name);
                       },
                       () => setNewCompanyName(""),
@@ -339,16 +388,16 @@ export default function NewTicketForm({
                 ))}
               </select>
 
-              <div className="flex flex-col sm:flex-row gap-2 mt-2">
+              <div className="mt-2 flex items-center gap-2">
                 <input
-                  className={inputClass}
+                  className={`${inputClass} h-10 text-sm py-2`}
                   placeholder="Nuevo medio"
                   value={newContactChannelName}
                   onChange={(e) => setNewContactChannelName(e.target.value)}
                 />
                 <button
                   type="button"
-                  className={smallButtonClass}
+                  className="h-10 shrink-0 bg-[#0F41A6] hover:bg-[#0540F2] text-white px-3 rounded-lg text-sm font-semibold transition disabled:opacity-60"
                   onClick={() =>
                     agregarCatalogo(
                       "ticket_contact_channels",
@@ -390,7 +439,7 @@ export default function NewTicketForm({
                 ))}
               </select>
 
-              <div className="flex flex-col sm:flex-row gap-2 mt-2">
+              <div className="mt-2 flex items-center gap-2">
                 <input
                   className={inputClass}
                   placeholder="Nuevo sistema"
@@ -399,13 +448,15 @@ export default function NewTicketForm({
                 />
                 <button
                   type="button"
-                  className={smallButtonClass}
+                  className="h-10 shrink-0 bg-[#0F41A6] hover:bg-[#0540F2] text-white px-3 rounded-lg text-sm font-semibold transition disabled:opacity-60"
                   onClick={() =>
                     agregarCatalogo(
                       "ticket_systems",
                       newSystemName,
                       (option) => {
-                        setSystems((current) => addOrReplaceOption(current, option));
+                        setSystems((current) =>
+                          addOrReplaceOption(current, option),
+                        );
                         setSystemContpaqi(option.name);
                       },
                       () => setNewSystemName(""),
@@ -420,7 +471,7 @@ export default function NewTicketForm({
             <div>
               <label className={labelClass}>Asunto *</label>
               <input
-                className={inputClass}
+                className={`${inputClass} h-10 text-sm py-2`}
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
               />
@@ -439,6 +490,38 @@ export default function NewTicketForm({
                   </option>
                 ))}
               </select>
+
+              {advisorRole === "admin" && (
+                <div>
+                  <label className={labelClass}>Asignar asesor</label>
+
+                  <select
+                    value={assignedUserId}
+                    onChange={(e) => {
+                      const userId = e.target.value;
+
+                      setAssignedUserId(userId);
+
+                      const selected = advisorsList.find(
+                        (item) => item.user_id === userId,
+                      );
+
+                      setAssignedAdvisorName(selected?.name || "");
+                    }}
+                    className={inputClass}
+                  >
+                    <option value="">Sin asignar</option>
+
+                    {advisorsList
+                      .filter((item) => item.active !== false && item.user_id)
+                      .map((item) => (
+                        <option key={item.id} value={item.user_id || ""}>
+                          {item.name}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              )}
             </div>
           </div>
         </section>
