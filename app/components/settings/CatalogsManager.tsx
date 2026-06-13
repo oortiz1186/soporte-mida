@@ -101,14 +101,28 @@ export default function CatalogsManager({ showToast, hideHeader }: Props) {
   async function loadItems(catalog: CatalogConfig) {
     setLoading(true);
 
-    const selectColumns =
-      catalog.table === "ticket_companies"
-        ? "id,name,active,rfc,email,phone,parent_company_id,address,notes"
-        : "id,name,active";
+    if (catalog.table === "ticket_companies") {
+      const { data, error } = await supabase
+        .from("ticket_companies")
+        .select(
+          "id, name, active, rfc, email, phone, parent_company_id, address, notes",
+        )
+        .order("name", { ascending: true });
+
+      setLoading(false);
+
+      if (error) {
+        showToast("No se pudo cargar el catálogo.", "error");
+        return;
+      }
+
+      setItems((data || []) as CatalogItem[]);
+      return;
+    }
 
     const { data, error } = await supabase
       .from(catalog.table)
-      .select(selectColumns)
+      .select("id, name, active")
       .order("name", { ascending: true });
 
     setLoading(false);
@@ -118,7 +132,7 @@ export default function CatalogsManager({ showToast, hideHeader }: Props) {
       return;
     }
 
-    setItems(data || []);
+    setItems((data || []) as CatalogItem[]);
   }
 
   async function addItem() {
