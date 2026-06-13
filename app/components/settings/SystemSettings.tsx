@@ -15,6 +15,7 @@ export default function SystemSettings({
   const [settingId, setSettingId] = useState<string | null>(null);
   const [sessionTimeoutHours, setSessionTimeoutHours] = useState("8");
   const [attachmentLimitMb, setAttachmentLimitMb] = useState("10");
+  const [hourlyRate, setHourlyRate] = useState("0");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [companyName, setCompanyName] = useState("");
@@ -42,6 +43,7 @@ export default function SystemSettings({
     id,
     session_timeout_hours,
     attachment_limit_mb,
+    hourly_rate,
     company_name,
     system_name,
     support_email,
@@ -66,6 +68,7 @@ export default function SystemSettings({
       setSettingId(data.id);
       setSessionTimeoutHours(String(data.session_timeout_hours ?? 8));
       setAttachmentLimitMb(String(data.attachment_limit_mb ?? 10));
+      setHourlyRate(String(data.hourly_rate ?? 0));
       setCompanyName(data.company_name ?? "");
       setSystemName(data.system_name ?? "");
       setSupportEmail(data.support_email ?? "");
@@ -86,6 +89,7 @@ export default function SystemSettings({
 
     const timeout = Number(sessionTimeoutHours);
     const limit = Number(attachmentLimitMb);
+    const rate = Number(hourlyRate);
 
     if (!timeout || timeout <= 0) {
       showToast("El tiempo de sesión debe ser mayor a 0.", "error");
@@ -97,6 +101,11 @@ export default function SystemSettings({
       return;
     }
 
+    if (rate < 0) {
+      showToast("El costo por hora no puede ser negativo.", "error");
+      return;
+    }
+
     setSaving(true);
 
     const { error } = await supabase
@@ -104,7 +113,7 @@ export default function SystemSettings({
       .update({
         session_timeout_hours: timeout,
         attachment_limit_mb: limit,
-
+        hourly_rate: rate,
         company_name: companyName,
         system_name: systemName,
         support_email: supportEmail,
@@ -257,6 +266,24 @@ export default function SystemSettings({
 
           <p className="text-xs text-slate-400 mt-1">
             Este valor queda listo para conectar después con los adjuntos.
+          </p>
+        </div>
+        <div>
+          <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
+            Costo por hora
+          </label>
+
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            value={hourlyRate}
+            onChange={(e) => setHourlyRate(e.target.value)}
+            className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
+          />
+
+          <p className="text-xs text-slate-400 mt-1">
+            Se usará para calcular el costo estimado al cerrar tickets.
           </p>
         </div>
       </div>

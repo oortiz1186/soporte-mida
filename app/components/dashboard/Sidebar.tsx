@@ -20,7 +20,15 @@ const menuItems = [
 
   { label: "Reportes", key: "reportes" },
   { label: "Asesores", key: "asesores", adminOnly: true },
-  { label: "Configuración", key: "configuracion", adminOnly: true },
+  {
+    label: "Configuración",
+    key: "configuracion",
+    adminOnly: true,
+    children: [
+      { label: "Catálogos", key: "catalogos" },
+      { label: "Sistema", key: "sistema" },
+    ],
+  },
 ];
 
 export default function Sidebar({
@@ -36,7 +44,11 @@ export default function Sidebar({
   const [systemName, setSystemName] = useState(
     infoEmpresa.nombreSistemaSoporte,
   );
-
+  const [openMenu, setOpenMenu] = useState<string | null>(
+    activeSection === "catalogos" || activeSection === "sistema"
+      ? "configuracion"
+      : null,
+  );
   useEffect(() => {
     async function loadBranding() {
       const { data } = await supabase
@@ -90,9 +102,7 @@ export default function Sidebar({
           </div>
 
           <div className="text-center">
-            <h1 className="text-lg font-bold text-[#0F41A6]">
-              {systemName}
-            </h1>
+            <h1 className="text-lg font-bold text-[#0F41A6]">{systemName}</h1>
 
             <p className="text-sm text-gray-500">Panel administrativo</p>
           </div>
@@ -116,7 +126,72 @@ export default function Sidebar({
 
         <nav className="flex-1 p-4 space-y-2">
           {visibleMenuItems.map((item) => {
-            const isActive = activeSection === item.key;
+            const hasChildren = "children" in item && item.children;
+            const isConfigActive =
+              item.key === "configuracion" &&
+              (activeSection === "catalogos" || activeSection === "sistema");
+
+            const isActive = activeSection === item.key || isConfigActive;
+
+            if (hasChildren) {
+              return (
+                <div key={item.key} className="space-y-1">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setOpenMenu(openMenu === item.key ? null : item.key)
+                    }
+                    className={`
+              w-full text-left
+              px-4 py-3
+              rounded-xl
+              transition-all
+              font-medium
+              flex items-center justify-between
+              ${
+                isActive
+                  ? "bg-[#0540F2] text-white shadow"
+                  : "text-gray-600 hover:bg-blue-50 hover:text-[#0540F2]"
+              }
+            `}
+                  >
+                    <span>{item.label}</span>
+                    <span>{openMenu === item.key ? "▾" : "▸"}</span>
+                  </button>
+
+                  {openMenu === item.key && (
+                    <div className="ml-3 space-y-1 border-l border-blue-100 pl-3">
+                      {item.children.map((child) => {
+                        const isChildActive = activeSection === child.key;
+
+                        return (
+                          <button
+                            key={child.key}
+                            type="button"
+                            onClick={() => onSectionChange(child.key)}
+                            className={`
+                      w-full text-left
+                      px-4 py-2.5
+                      rounded-lg
+                      text-sm
+                      transition-all
+                      font-medium
+                      ${
+                        isChildActive
+                          ? "bg-blue-50 text-[#0540F2]"
+                          : "text-gray-500 hover:bg-blue-50 hover:text-[#0540F2]"
+                      }
+                    `}
+                          >
+                            {child.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            }
 
             return (
               <button
@@ -124,17 +199,17 @@ export default function Sidebar({
                 type="button"
                 onClick={() => onSectionChange(item.key)}
                 className={`
-                  w-full text-left
-                  px-4 py-3
-                  rounded-xl
-                  transition-all
-                  font-medium
-                  ${
-                    isActive
-                      ? "bg-[#0540F2] text-white shadow"
-                      : "text-gray-600 hover:bg-blue-50 hover:text-[#0540F2]"
-                  }
-                `}
+          w-full text-left
+          px-4 py-3
+          rounded-xl
+          transition-all
+          font-medium
+          ${
+            isActive
+              ? "bg-[#0540F2] text-white shadow"
+              : "text-gray-600 hover:bg-blue-50 hover:text-[#0540F2]"
+          }
+        `}
               >
                 {item.label}
               </button>

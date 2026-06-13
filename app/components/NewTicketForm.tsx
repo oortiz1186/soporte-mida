@@ -24,6 +24,7 @@ type Props = {
 type CatalogOption = {
   id: string;
   name: string;
+  parent_company_id?: string | null;
 };
 
 type CatalogTable =
@@ -61,10 +62,13 @@ export default function NewTicketForm({
   const [companies, setCompanies] = useState<CatalogOption[]>([]);
   const [systems, setSystems] = useState<CatalogOption[]>([]);
   const [contactChannels, setContactChannels] = useState<CatalogOption[]>([]);
+  const [companyContacts, setCompanyContacts] = useState<CompanyContact[]>([]);
+  const [selectedContactId, setSelectedContactId] = useState("");
+  const [loadingCompanyContacts, setLoadingCompanyContacts] = useState(false);
 
-  const [newCompanyName, setNewCompanyName] = useState("");
-  const [newSystemName, setNewSystemName] = useState("");
-  const [newContactChannelName, setNewContactChannelName] = useState("");
+  const [openCatalog, setOpenCatalog] = useState<
+    "company" | "system" | "channel" | null
+  >(null);
 
   useEffect(() => {
     cargarCatalogos();
@@ -76,7 +80,7 @@ export default function NewTicketForm({
     const [companiesResult, systemsResult, channelsResult] = await Promise.all([
       supabase
         .from("ticket_companies")
-        .select("id, name")
+        .select("id, name, parent_company_id")
         .eq("active", true)
         .order("name", { ascending: true }),
       supabase
@@ -110,18 +114,6 @@ export default function NewTicketForm({
     setCompanies(companiesData);
     setSystems(systemsData);
     setContactChannels(channelsData);
-
-    if (!companyName && companiesData.length > 0) {
-      setCompanyName(companiesData[0].name);
-    }
-
-    if (!systemContpaqi && systemsData.length > 0) {
-      setSystemContpaqi(systemsData[0].name);
-    }
-
-    if (!contactChannel && channelsData.length > 0) {
-      setContactChannel(channelsData[0].name);
-    }
 
     setLoadingCatalogs(false);
   }
@@ -266,6 +258,36 @@ export default function NewTicketForm({
     onClose();
   }
 
+  async function loadCompanyContacts(companyName: string) {
+    const selectedCompany = companies.find(
+      (company) =>
+        company.name.toLowerCase() === companyName.trim().toLowerCase(),
+    );
+
+    setSelectedContactId("");
+    setCompanyContacts([]);
+
+    if (!selectedCompany) return;
+
+    setLoadingCompanyContacts(true);
+
+    const { data, error } = await supabase
+      .from("company_contacts")
+      .select("*")
+      .eq("company_id", selectedCompany.id)
+      .eq("active", true)
+      .order("full_name", { ascending: true });
+
+    setLoadingCompanyContacts(false);
+
+    if (error) {
+      showToast("No se pudieron cargar los contactos de la empresa.", "error");
+      return;
+    }
+
+    setCompanyContacts(data || []);
+  }
+
   function addOrReplaceOption(
     list: CatalogOption[],
     option: CatalogOption,
@@ -285,6 +307,43 @@ export default function NewTicketForm({
   const smallButtonClass =
     "bg-[#0F41A6] hover:bg-[#0540F2] text-white px-4 py-3 rounded-lg font-semibold transition disabled:opacity-60";
 
+  function getCatalogMatches(options: CatalogOption[], value: string) {
+    const cleanValue = value.trim().toLowerCase();
+
+    if (cleanValue.length < 3) return [];
+
+    return options
+      .filter((option) => option.name.toLowerCase().includes(cleanValue))
+      .slice(0, 8);
+  }
+
+  function shouldShowAddButton(options: CatalogOption[], value: string) {
+    const cleanValue = value.trim();
+
+    if (cleanValue.length < 3) return false;
+
+    const matches = getCatalogMatches(options, cleanValue);
+
+    return matches.length === 0 && !existsExact(options, cleanValue);
+  }
+  type CompanyContact = {
+    id: string;
+    company_id: string;
+    full_name: string;
+    email?: string | null;
+    phone?: string | null;
+    birthday?: string | null;
+    position?: string | null;
+    rfc?: string | null;
+    active?: boolean | null;
+  };
+
+  function existsExact(options: CatalogOption[], value: string) {
+    const cleanValue = value.trim().toLowerCase();
+
+    return options.some((option) => option.name.toLowerCase() === cleanValue);
+  }
+
   return (
     <div className="bg-[#F2F2F2] rounded-xl shadow-lg p-6 mt-6 border border-[#618FCE]/20">
       <div className="mb-6">
@@ -299,49 +358,68 @@ export default function NewTicketForm({
           <h3 className="text-[#0F41A6] font-bold mb-3">Datos del cliente</h3>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
+            <div className="relative z-20">
               <label className={labelClass}>Empresa *</label>
-              <select
+
+              <input
                 className={inputClass}
                 value={companyName}
-                onChange={(e) => setCompanyName(e.target.value)}
+                onFocus={() => setOpenCatalog("company")}
+                onChange={(e) => {
+                  setCompanyName(e.target.value);
+                  setOpenCatalog("company");
+                }}
+                placeholder="Escribe al menos 3 caracteres"
                 disabled={loadingCatalogs}
-              >
-                <option value="">Selecciona una empresa</option>
-                {companies.map((company) => (
-                  <option key={company.id} value={company.name}>
-                    {company.name}
-                  </option>
-                ))}
-              </select>
+              />
 
-              <div className="mt-2 flex items-center gap-2">
-                <input
-                  className={`${inputClass} h-10 text-sm py-2`}
-                  placeholder="Nueva empresa"
-                  value={newCompanyName}
-                  onChange={(e) => setNewCompanyName(e.target.value)}
-                />
-                <button
-                  type="button"
-                  className="h-10 shrink-0 bg-[#0F41A6] hover:bg-[#0540F2] text-white px-3 rounded-lg text-sm font-semibold transition disabled:opacity-60"
-                  onClick={() =>
-                    agregarCatalogo(
-                      "ticket_companies",
-                      newCompanyName,
-                      (option) => {
-                        setCompanies((current) =>
-                          addOrReplaceOption(current, option),
-                        );
-                        setCompanyName(option.name);
-                      },
-                      () => setNewCompanyName(""),
-                    )
-                  }
-                >
-                  + Agregar
-                </button>
-              </div>
+              {openCatalog === "company" &&
+                getCatalogMatches(companies, companyName).length > 0 && (
+                  <div className="absolute left-0 right-0 top-full z-[9999] mt-2 max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-2xl">
+                    {getCatalogMatches(companies, companyName).map(
+                      (company) => (
+                        <button
+                          key={company.id}
+                          type="button"
+                          onClick={() => {
+                            setCompanyName(company.name);
+                            setOpenCatalog(null);
+                            loadCompanyContacts(company.name);
+                          }}
+                          className="block w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-blue-50"
+                        >
+                          {company.name}
+                        </button>
+                      ),
+                    )}
+                  </div>
+                )}
+
+              {openCatalog === "company" &&
+                shouldShowAddButton(companies, companyName) && (
+                  <button
+                    type="button"
+                    className="absolute left-0 right-0 top-full z-[9999] mt-2 w-full rounded-xl border border-dashed border-[#0540F2] bg-blue-50 px-3 py-2 text-sm font-semibold text-[#0540F2] shadow-2xl hover:bg-blue-100"
+                    onClick={() =>
+                      agregarCatalogo(
+                        "ticket_companies",
+                        companyName,
+                        (option) => {
+                          setCompanies((current) =>
+                            addOrReplaceOption(current, option),
+                          );
+                          setCompanyName(option.name);
+                          setOpenCatalog(null);
+                          setCompanyContacts([]);
+                          setSelectedContactId("");
+                        },
+                        () => {},
+                      )
+                    }
+                  >
+                    + Agregar "{companyName.trim()}"
+                  </button>
+                )}
             </div>
 
             <div>
@@ -372,49 +450,66 @@ export default function NewTicketForm({
               />
             </div>
 
-            <div>
+            <div className="relative z-20">
               <label className={labelClass}>Medio de contacto</label>
-              <select
+
+              <input
                 className={inputClass}
                 value={contactChannel}
-                onChange={(e) => setContactChannel(e.target.value)}
+                onFocus={() => setOpenCatalog("channel")}
+                onChange={(e) => {
+                  setContactChannel(e.target.value);
+                  setOpenCatalog("channel");
+                }}
+                placeholder="Escribe al menos 3 caracteres"
                 disabled={loadingCatalogs}
-              >
-                <option value="">Selecciona un medio</option>
-                {contactChannels.map((channel) => (
-                  <option key={channel.id} value={channel.name}>
-                    {channel.name}
-                  </option>
-                ))}
-              </select>
+              />
 
-              <div className="mt-2 flex items-center gap-2">
-                <input
-                  className={`${inputClass} h-10 text-sm py-2`}
-                  placeholder="Nuevo medio"
-                  value={newContactChannelName}
-                  onChange={(e) => setNewContactChannelName(e.target.value)}
-                />
-                <button
-                  type="button"
-                  className="h-10 shrink-0 bg-[#0F41A6] hover:bg-[#0540F2] text-white px-3 rounded-lg text-sm font-semibold transition disabled:opacity-60"
-                  onClick={() =>
-                    agregarCatalogo(
-                      "ticket_contact_channels",
-                      newContactChannelName,
-                      (option) => {
-                        setContactChannels((current) =>
-                          addOrReplaceOption(current, option),
-                        );
-                        setContactChannel(option.name);
-                      },
-                      () => setNewContactChannelName(""),
-                    )
-                  }
-                >
-                  + Agregar
-                </button>
-              </div>
+              {openCatalog === "channel" &&
+                getCatalogMatches(contactChannels, contactChannel).length >
+                  0 && (
+                  <div className="absolute left-0 right-0 top-full z-[9999] mt-2 max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-2xl">
+                    {getCatalogMatches(contactChannels, contactChannel).map(
+                      (channel) => (
+                        <button
+                          key={channel.id}
+                          type="button"
+                          onClick={() => {
+                            setContactChannel(channel.name);
+                            setOpenCatalog(null);
+                          }}
+                          className="block w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-blue-50"
+                        >
+                          {channel.name}
+                        </button>
+                      ),
+                    )}
+                  </div>
+                )}
+
+              {openCatalog === "channel" &&
+                shouldShowAddButton(contactChannels, contactChannel) && (
+                  <button
+                    type="button"
+                    className="absolute left-0 right-0 top-full z-[9999] mt-2 w-full rounded-xl border border-dashed border-[#0540F2] bg-blue-50 px-3 py-2 text-sm font-semibold text-[#0540F2] shadow-2xl hover:bg-blue-100"
+                    onClick={() =>
+                      agregarCatalogo(
+                        "ticket_contact_channels",
+                        contactChannel,
+                        (option) => {
+                          setContactChannels((current) =>
+                            addOrReplaceOption(current, option),
+                          );
+                          setContactChannel(option.name);
+                          setOpenCatalog(null);
+                        },
+                        () => {},
+                      )
+                    }
+                  >
+                    + Agregar "{contactChannel.trim()}"
+                  </button>
+                )}
             </div>
           </div>
         </section>
@@ -423,49 +518,65 @@ export default function NewTicketForm({
           <h3 className="text-[#0F41A6] font-bold mb-3">Datos del soporte</h3>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
+            <div className="relative z-20">
               <label className={labelClass}>Sistema *</label>
-              <select
+
+              <input
                 className={inputClass}
                 value={systemContpaqi}
-                onChange={(e) => setSystemContpaqi(e.target.value)}
+                onFocus={() => setOpenCatalog("system")}
+                onChange={(e) => {
+                  setSystemContpaqi(e.target.value);
+                  setOpenCatalog("system");
+                }}
+                placeholder="Escribe al menos 3 caracteres"
                 disabled={loadingCatalogs}
-              >
-                <option value="">Selecciona un sistema</option>
-                {systems.map((system) => (
-                  <option key={system.id} value={system.name}>
-                    {system.name}
-                  </option>
-                ))}
-              </select>
+              />
 
-              <div className="mt-2 flex items-center gap-2">
-                <input
-                  className={inputClass}
-                  placeholder="Nuevo sistema"
-                  value={newSystemName}
-                  onChange={(e) => setNewSystemName(e.target.value)}
-                />
-                <button
-                  type="button"
-                  className="h-10 shrink-0 bg-[#0F41A6] hover:bg-[#0540F2] text-white px-3 rounded-lg text-sm font-semibold transition disabled:opacity-60"
-                  onClick={() =>
-                    agregarCatalogo(
-                      "ticket_systems",
-                      newSystemName,
-                      (option) => {
-                        setSystems((current) =>
-                          addOrReplaceOption(current, option),
-                        );
-                        setSystemContpaqi(option.name);
-                      },
-                      () => setNewSystemName(""),
-                    )
-                  }
-                >
-                  + Agregar
-                </button>
-              </div>
+              {openCatalog === "system" &&
+                getCatalogMatches(systems, systemContpaqi).length > 0 && (
+                  <div className="absolute left-0 right-0 top-full z-[9999] mt-2 max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-2xl">
+                    {getCatalogMatches(systems, systemContpaqi).map(
+                      (system) => (
+                        <button
+                          key={system.id}
+                          type="button"
+                          onClick={() => {
+                            setSystemContpaqi(system.name);
+                            setOpenCatalog(null);
+                          }}
+                          className="block w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-blue-50"
+                        >
+                          {system.name}
+                        </button>
+                      ),
+                    )}
+                  </div>
+                )}
+
+              {openCatalog === "system" &&
+                shouldShowAddButton(systems, systemContpaqi) && (
+                  <button
+                    type="button"
+                    className="absolute left-0 right-0 top-full z-[9999] mt-2 w-full rounded-xl border border-dashed border-[#0540F2] bg-blue-50 px-3 py-2 text-sm font-semibold text-[#0540F2] shadow-2xl hover:bg-blue-100"
+                    onClick={() =>
+                      agregarCatalogo(
+                        "ticket_systems",
+                        systemContpaqi,
+                        (option) => {
+                          setSystems((current) =>
+                            addOrReplaceOption(current, option),
+                          );
+                          setSystemContpaqi(option.name);
+                          setOpenCatalog(null);
+                        },
+                        () => {},
+                      )
+                    }
+                  >
+                    + Agregar "{systemContpaqi.trim()}"
+                  </button>
+                )}
             </div>
 
             <div>

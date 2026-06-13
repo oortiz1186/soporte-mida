@@ -9,6 +9,11 @@ type Ticket = {
   status_id?: number | null;
   assigned_by?: string | null;
   created_at?: string | null;
+  opened_at?: string | null;
+  closed_at?: string | null;
+  open_duration_minutes?: number | null;
+  hourly_rate?: number | null;
+  estimated_cost?: number | null;
 };
 
 type TicketsTableProps = {
@@ -66,6 +71,67 @@ function getPriorityClass(priority?: string | null) {
 
   return "bg-gray-100 text-gray-700 border-gray-200";
 }
+function getTicketDuration(ticket: Ticket) {
+  if (ticket.status_id === 3 && ticket.open_duration_minutes) {
+    return ticket.open_duration_minutes;
+  }
+
+  const start = ticket.opened_at || ticket.created_at;
+
+  if (!start) return 0;
+
+  const end =
+    ticket.status_id === 3 && ticket.closed_at
+      ? new Date(ticket.closed_at)
+      : new Date();
+
+  return Math.max(
+    1,
+    Math.round((end.getTime() - new Date(start).getTime()) / 60000),
+  );
+}
+
+function formatDuration(minutes: number) {
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor((minutes % 1440) / 60);
+  const mins = minutes % 60;
+
+  if (days > 0) return `${days}d ${hours}h`;
+  if (hours > 0) return `${hours}h ${mins}m`;
+
+  return `${mins}m`;
+}
+
+function getDurationClass(minutes: number) {
+  if (minutes < 120) {
+    return "bg-green-100 text-green-700 border-green-200";
+  }
+
+  if (minutes < 480) {
+    return "bg-yellow-100 text-yellow-700 border-yellow-200";
+  }
+
+  return "bg-red-100 text-red-700 border-red-200";
+}
+
+function formatMoney(value?: number | null) {
+  if (!value || value <= 0) return "$0";
+
+  return new Intl.NumberFormat("es-MX", {
+    style: "currency",
+    currency: "MXN",
+    maximumFractionDigits: 0,
+  }).format(value);
+}
+
+function getEstimatedCost(ticket: Ticket) {
+  const minutes = getTicketDuration(ticket);
+
+  const hourlyRate =
+    (ticket as Ticket & { hourly_rate?: number }).hourly_rate || 0;
+
+  return Number(((minutes / 60) * hourlyRate).toFixed(2));
+}
 
 export default function TicketsTable({
   tickets,
@@ -99,6 +165,12 @@ export default function TicketsTable({
               </th>
               <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider">
                 Estatus
+              </th>
+              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider">
+                Tiempo abierto
+              </th>
+              <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider">
+                Costo estimado
               </th>
               {userRole === "admin" && <th className="py-3 px-4">Asesor</th>}
               <th className="text-left py-3 px-4 text-xs font-semibold uppercase tracking-wider">
@@ -145,6 +217,22 @@ export default function TicketsTable({
                     {getStatusLabel(ticket.status_id)}
                   </span>
                 </td>
+                <td className="py-3 px-4">
+                  <span
+                    className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${getDurationClass(
+                      getTicketDuration(ticket),
+                    )}`}
+                  >
+                    {formatDuration(getTicketDuration(ticket))}
+                  </span>
+                </td>
+                <td className="py-3 px-4">
+                  <span className="font-semibold text-green-700">
+                    {formatMoney(
+                      ticket.estimated_cost || getEstimatedCost(ticket),
+                    )}
+                  </span>
+                </td>
                 {userRole === "admin" && (
                   <td className="py-3 px-4 text-slate-500">
                     {ticket.assigned_by || "-"}
@@ -169,7 +257,7 @@ export default function TicketsTable({
 
             {tickets.length === 0 && (
               <tr>
-                <td colSpan={9} className="py-6 text-center text-[#0F41A6]/70">
+                <td colSpan={11} className="py-6 text-center text-[#0F41A6]/70">
                   No hay tickets registrados.
                 </td>
               </tr>
@@ -231,6 +319,25 @@ export default function TicketsTable({
                 {ticket.created_at
                   ? new Date(ticket.created_at).toLocaleDateString()
                   : "-"}
+              </p>
+              <p>
+                <span className="font-semibold">Tiempo abierto:</span>{" "}
+                <span
+                  className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ml-2 ${getDurationClass(
+                    getTicketDuration(ticket),
+                  )}`}
+                >
+                  {formatDuration(getTicketDuration(ticket))}
+                </span>
+              </p>
+
+              <p>
+                <span className="font-semibold">Costo estimado:</span>{" "}
+                <span className="font-bold text-green-700">
+                  {formatMoney(
+                    ticket.estimated_cost || getEstimatedCost(ticket),
+                  )}
+                </span>
               </p>
             </div>
 

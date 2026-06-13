@@ -7,6 +7,24 @@ type CatalogItem = {
   id: string;
   name: string;
   active: boolean;
+  rfc?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  parent_company_id?: string | null;
+  address?: string | null;
+  notes?: string | null;
+};
+
+type CompanyContact = {
+  id: string;
+  company_id: string;
+  full_name: string;
+  email?: string | null;
+  phone?: string | null;
+  birthday?: string | null;
+  position?: string | null;
+  rfc?: string | null;
+  active: boolean;
 };
 
 type CatalogConfig = {
@@ -52,6 +70,29 @@ export default function CatalogsManager({ showToast, hideHeader }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingValue, setEditingValue] = useState("");
   const [loading, setLoading] = useState(false);
+  const [selectedCompany, setSelectedCompany] = useState<CatalogItem | null>(
+    null,
+  );
+  const [companyContacts, setCompanyContacts] = useState<CompanyContact[]>([]);
+  const [loadingContacts, setLoadingContacts] = useState(false);
+
+  const [companyForm, setCompanyForm] = useState({
+    name: "",
+    rfc: "",
+    email: "",
+    phone: "",
+    address: "",
+    notes: "",
+  });
+
+  const [contactForm, setContactForm] = useState({
+    full_name: "",
+    email: "",
+    phone: "",
+    birthday: "",
+    position: "",
+    rfc: "",
+  });
 
   useEffect(() => {
     loadItems(activeCatalog);
@@ -62,7 +103,11 @@ export default function CatalogsManager({ showToast, hideHeader }: Props) {
 
     const { data, error } = await supabase
       .from(catalog.table)
-      .select("id, name, active")
+      .select(
+        catalog.table === "ticket_companies"
+          ? "id, name, active, rfc, email, phone, parent_company_id, address, notes"
+          : "id, name, active",
+      )
       .order("name", { ascending: true });
 
     setLoading(false);
@@ -133,6 +178,125 @@ export default function CatalogsManager({ showToast, hideHeader }: Props) {
     showToast("Valor actualizado correctamente.", "success");
   }
 
+  async function openCompanyDetail(company: CatalogItem) {
+    setSelectedCompany(company);
+    setCompanyForm({
+      name: company.name || "",
+      rfc: company.rfc || "",
+      email: company.email || "",
+      phone: company.phone || "",
+      address: company.address || "",
+      notes: company.notes || "",
+    });
+    setLoadingContacts(true);
+
+    const { data, error } = await supabase
+      .from("company_contacts")
+      .select("*")
+      .eq("company_id", company.id)
+      .order("full_name", { ascending: true });
+
+    setLoadingContacts(false);
+
+    if (error) {
+      showToast("No se pudieron cargar los contactos.", "error");
+      return;
+    }
+
+    setCompanyContacts(data || []);
+  }
+
+  async function saveCompanyDetail() {
+    if (!selectedCompany) return;
+
+    const cleanName = companyForm.name.trim();
+
+    if (!cleanName) {
+      showToast("El nombre de la empresa es obligatorio.", "error");
+      return;
+    }
+
+    const { error } = await supabase
+      .from("ticket_companies")
+      .update({
+        name: cleanName,
+        rfc: companyForm.rfc.trim() || null,
+        email: companyForm.email.trim() || null,
+        phone: companyForm.phone.trim() || null,
+        address: companyForm.address.trim() || null,
+        notes: companyForm.notes.trim() || null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", selectedCompany.id);
+
+    if (error) {
+      showToast(error.message, "error");
+      return;
+    }
+
+    showToast("Empresa actualizada correctamente.", "success");
+    await loadItems(activeCatalog);
+    setSelectedCompany((current) =>
+      current
+        ? {
+            ...current,
+            name: cleanName,
+            rfc: companyForm.rfc,
+            email: companyForm.email,
+            phone: companyForm.phone,
+            address: companyForm.address,
+            notes: companyForm.notes,
+          }
+        : current,
+    );
+  }
+
+  async function addCompanyContact() {
+    if (!selectedCompany) return;
+
+    const cleanName = contactForm.full_name.trim();
+
+    if (!cleanName) {
+      showToast("El nombre del contacto es obligatorio.", "error");
+      return;
+    }
+
+    const { data, error } = await supabase
+      .from("company_contacts")
+      .insert({
+        company_id: selectedCompany.id,
+        full_name: cleanName,
+        email: contactForm.email.trim() || null,
+        phone: contactForm.phone.trim() || null,
+        birthday: contactForm.birthday || null,
+        position: contactForm.position.trim() || null,
+        rfc: contactForm.rfc.trim() || null,
+        active: true,
+      })
+      .select("*")
+      .single();
+
+    if (error || !data) {
+      showToast(error?.message || "No se pudo agregar el contacto.", "error");
+      return;
+    }
+
+    setCompanyContacts((current) =>
+      [...current, data].sort((a, b) => a.full_name.localeCompare(b.full_name)),
+    );
+
+    setContactForm({
+      full_name: "",
+      email: "",
+      phone: "",
+      birthday: "",
+      position: "",
+      rfc: "",
+    });
+
+    showToast("Contacto agregado correctamente.", "success");
+  }
+
   async function toggleActive(item: CatalogItem) {
     const { error } = await supabase
       .from(activeCatalog.table)
@@ -152,6 +316,14 @@ export default function CatalogsManager({ showToast, hideHeader }: Props) {
     );
   }
 
+  function getParentCompanyName(parentId?: string | null) {
+    if (!parentId) return null;
+
+    const parent = items.find((item) => item.id === parentId);
+
+    return parent?.name || "Empresa padre";
+  }
+
   return (
     <div className="space-y-6">
       {!hideHeader && (
@@ -163,158 +335,522 @@ export default function CatalogsManager({ showToast, hideHeader }: Props) {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-6">
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 h-fit">
-          {catalogs.map((catalog) => {
-            const isActive = catalog.table === activeCatalog.table;
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <div className="mb-5 border-b border-slate-200">
+          <div className="flex flex-wrap gap-2">
+            {catalogs.map((catalog) => {
+              const isActive = catalog.table === activeCatalog.table;
 
-            return (
-              <button
-                key={catalog.table}
-                type="button"
-                onClick={() => {
-                  setActiveCatalog(catalog);
-                  setNewValue("");
-                  setEditingId(null);
-                  setEditingValue("");
-                }}
-                className={`w-full text-left px-4 py-3 rounded-xl transition ${
-                  isActive
-                    ? "bg-[#0540F2] text-white"
-                    : "text-slate-600 hover:bg-blue-50 hover:text-[#0540F2]"
-                }`}
-              >
-                <p className="font-semibold">{catalog.title}</p>
-                <p
-                  className={`text-xs ${
-                    isActive ? "text-white/80" : "text-slate-400"
+              return (
+                <button
+                  key={catalog.table}
+                  type="button"
+                  onClick={() => {
+                    setActiveCatalog(catalog);
+                    setNewValue("");
+                    setEditingId(null);
+                    setEditingValue("");
+                  }}
+                  className={`px-4 py-2.5 rounded-t-xl text-sm font-semibold transition ${
+                    isActive
+                      ? "bg-[#0540F2] text-white shadow-sm"
+                      : "bg-slate-50 text-slate-600 hover:bg-blue-50 hover:text-[#0540F2]"
                   }`}
                 >
-                  {catalog.description}
-                </p>
-              </button>
-            );
-          })}
+                  {catalog.title}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-5">
+          <div>
+            <h3 className="text-lg font-bold text-[#0F41A6]">
+              {activeCatalog.title}
+            </h3>
+            <p className="text-sm text-slate-500">
+              {activeCatalog.description}
+            </p>
+          </div>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-5">
-            <div>
-              <h3 className="text-lg font-bold text-[#0F41A6]">
-                {activeCatalog.title}
-              </h3>
+        <div className="flex flex-col sm:flex-row gap-3 mb-5">
+          <input
+            value={newValue}
+            onChange={(e) => setNewValue(e.target.value)}
+            placeholder={activeCatalog.placeholder}
+            className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
+          />
+
+          <button
+            type="button"
+            onClick={addItem}
+            className="bg-[#0540F2] hover:bg-[#0F41A6] text-white px-5 py-2.5 rounded-xl font-semibold transition"
+          >
+            Agregar
+          </button>
+        </div>
+
+        {loading ? (
+          <p className="text-sm text-slate-500">Cargando catálogo...</p>
+        ) : (
+          <div className="space-y-3">
+            {items.map((item) => (
+              <div
+                key={item.id}
+                className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 border border-slate-200 rounded-xl p-3"
+              >
+                <div className="flex-1">
+                  {editingId === item.id ? (
+                    <input
+                      value={editingValue}
+                      onChange={(e) => setEditingValue(e.target.value)}
+                      className="w-full border border-slate-200 rounded-xl px-3 py-2 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                    />
+                  ) : (
+                    <>
+                      <p className="font-semibold text-slate-700">
+                        {item.name}
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        {item.active ? "Activo" : "Inactivo"}
+
+                        {activeCatalog.table === "ticket_companies" &&
+                          item.parent_company_id && (
+                            <span className="ml-2 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-[#0540F2]">
+                              Subempresa de{" "}
+                              {getParentCompanyName(item.parent_company_id)}
+                            </span>
+                          )}
+                      </p>
+                    </>
+                  )}
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-2">
+                  {editingId === item.id ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => saveEdit(item)}
+                        className="px-3 py-2 rounded-lg bg-[#0540F2] text-white text-sm font-semibold"
+                      >
+                        Guardar
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingId(null);
+                          setEditingValue("");
+                        }}
+                        className="px-3 py-2 rounded-lg border border-slate-200 text-slate-600 text-sm font-semibold"
+                      >
+                        Cancelar
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      {activeCatalog.table === "ticket_companies" && (
+                        <button
+                          type="button"
+                          onClick={() => openCompanyDetail(item)}
+                          className="px-3 py-2 rounded-lg border border-blue-200 bg-blue-50 text-[#0540F2] text-sm font-semibold hover:bg-blue-100"
+                        >
+                          Detalle
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingId(item.id);
+                          setEditingValue(item.name);
+                        }}
+                        className="px-3 py-2 rounded-lg border border-slate-200 text-[#0F41A6] text-sm font-semibold"
+                      >
+                        Editar
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => toggleActive(item)}
+                        className={`px-3 py-2 rounded-lg text-sm font-semibold ${
+                          item.active
+                            ? "bg-red-50 text-red-600"
+                            : "bg-green-50 text-green-600"
+                        }`}
+                      >
+                        {item.active ? "Desactivar" : "Activar"}
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            ))}
+
+            {items.length === 0 && (
               <p className="text-sm text-slate-500">
-                {activeCatalog.description}
+                No hay valores en este catálogo.
               </p>
+            )}
+          </div>
+        )}
+      </div>
+
+      {selectedCompany && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white shadow-2xl">
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4 rounded-t-2xl">
+              <div>
+                <h3 className="text-xl font-bold text-[#0F41A6]">
+                  Detalle de empresa
+                </h3>
+                <p className="text-sm text-slate-500">
+                  Edita datos generales y contactos asociados.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSelectedCompany(null)}
+                className="h-9 w-9 rounded-full text-2xl font-bold text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                ×
+              </button>
             </div>
-          </div>
 
-          <div className="flex flex-col sm:flex-row gap-3 mb-5">
-            <input
-              value={newValue}
-              onChange={(e) => setNewValue(e.target.value)}
-              placeholder={activeCatalog.placeholder}
-              className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
-            />
+            <div className="space-y-6 p-6">
+              <section>
+                <h4 className="mb-3 font-bold text-[#0F41A6]">
+                  Datos generales
+                </h4>
 
-            <button
-              type="button"
-              onClick={addItem}
-              className="bg-[#0540F2] hover:bg-[#0F41A6] text-white px-5 py-2.5 rounded-xl font-semibold transition"
-            >
-              Agregar
-            </button>
-          </div>
-
-          {loading ? (
-            <p className="text-sm text-slate-500">Cargando catálogo...</p>
-          ) : (
-            <div className="space-y-3">
-              {items.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 border border-slate-200 rounded-xl p-3"
-                >
-                  <div className="flex-1">
-                    {editingId === item.id ? (
-                      <input
-                        value={editingValue}
-                        onChange={(e) => setEditingValue(e.target.value)}
-                        className="w-full border border-slate-200 rounded-xl px-3 py-2 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
-                      />
-                    ) : (
-                      <>
-                        <p className="font-semibold text-slate-700">
-                          {item.name}
-                        </p>
-                        <p className="text-xs text-slate-400">
-                          {item.active ? "Activo" : "Inactivo"}
-                        </p>
-                      </>
-                    )}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="mb-1 block text-sm font-semibold text-slate-700">
+                      Nombre empresa *
+                    </label>
+                    <input
+                      value={companyForm.name}
+                      onChange={(e) =>
+                        setCompanyForm((current) => ({
+                          ...current,
+                          name: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                    />
                   </div>
 
-                  <div className="flex flex-col sm:flex-row gap-2">
-                    {editingId === item.id ? (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => saveEdit(item)}
-                          className="px-3 py-2 rounded-lg bg-[#0540F2] text-white text-sm font-semibold"
-                        >
-                          Guardar
-                        </button>
+                  <div>
+                    <label className="mb-1 block text-sm font-semibold text-slate-700">
+                      RFC
+                    </label>
+                    <input
+                      value={companyForm.rfc}
+                      onChange={(e) =>
+                        setCompanyForm((current) => ({
+                          ...current,
+                          rfc: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                    />
+                  </div>
 
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingId(null);
-                            setEditingValue("");
-                          }}
-                          className="px-3 py-2 rounded-lg border border-slate-200 text-slate-600 text-sm font-semibold"
-                        >
-                          Cancelar
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingId(item.id);
-                            setEditingValue(item.name);
-                          }}
-                          className="px-3 py-2 rounded-lg border border-slate-200 text-[#0F41A6] text-sm font-semibold"
-                        >
-                          Editar
-                        </button>
+                  <div>
+                    <label className="mb-1 block text-sm font-semibold text-slate-700">
+                      Correo general
+                    </label>
+                    <input
+                      type="email"
+                      value={companyForm.email}
+                      onChange={(e) =>
+                        setCompanyForm((current) => ({
+                          ...current,
+                          email: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                    />
+                  </div>
 
-                        <button
-                          type="button"
-                          onClick={() => toggleActive(item)}
-                          className={`px-3 py-2 rounded-lg text-sm font-semibold ${
-                            item.active
-                              ? "bg-red-50 text-red-600"
-                              : "bg-green-50 text-green-600"
-                          }`}
-                        >
-                          {item.active ? "Desactivar" : "Activar"}
-                        </button>
-                      </>
-                    )}
+                  <div>
+                    <label className="mb-1 block text-sm font-semibold text-slate-700">
+                      Teléfono general
+                    </label>
+                    <input
+                      value={companyForm.phone}
+                      onChange={(e) =>
+                        setCompanyForm((current) => ({
+                          ...current,
+                          phone: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-sm font-semibold text-slate-700">
+                      Empresa padre
+                    </label>
+
+                    <select
+                      value={selectedCompany?.parent_company_id || ""}
+                      onChange={async (e) => {
+                        if (!selectedCompany) return;
+
+                        const parentId = e.target.value || null;
+
+                        const { error } = await supabase
+                          .from("ticket_companies")
+                          .update({
+                            parent_company_id: parentId,
+                            updated_at: new Date().toISOString(),
+                          })
+                          .eq("id", selectedCompany.id);
+
+                        if (error) {
+                          showToast(error.message, "error");
+                          return;
+                        }
+
+                        setSelectedCompany((current) =>
+                          current
+                            ? {
+                                ...current,
+                                parent_company_id: parentId,
+                              }
+                            : current,
+                        );
+
+                        await loadItems(activeCatalog);
+                        showToast("Empresa padre actualizada.", "success");
+                      }}
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                    >
+                      <option value="">Empresa principal</option>
+
+                      {items
+                        .filter((item) => item.id !== selectedCompany?.id)
+                        .map((company) => (
+                          <option key={company.id} value={company.id}>
+                            {company.name}
+                          </option>
+                        ))}
+                    </select>
+
+                    <p className="mt-1 text-xs text-slate-400">
+                      Si seleccionas una empresa padre, esta empresa funcionará
+                      como subempresa.
+                    </p>
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <label className="mb-1 block text-sm font-semibold text-slate-700">
+                      Dirección
+                    </label>
+                    <input
+                      value={companyForm.address}
+                      onChange={(e) =>
+                        setCompanyForm((current) => ({
+                          ...current,
+                          address: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                    />
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <label className="mb-1 block text-sm font-semibold text-slate-700">
+                      Notas
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={companyForm.notes}
+                      onChange={(e) =>
+                        setCompanyForm((current) => ({
+                          ...current,
+                          notes: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                    />
                   </div>
                 </div>
-              ))}
 
-              {items.length === 0 && (
-                <p className="text-sm text-slate-500">
-                  No hay valores en este catálogo.
-                </p>
-              )}
+                <div className="mt-4 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={saveCompanyDetail}
+                    className="rounded-xl bg-[#0540F2] px-5 py-2.5 font-semibold text-white hover:bg-[#0F41A6]"
+                  >
+                    Guardar empresa
+                  </button>
+                </div>
+              </section>
+
+              <section className="border-t border-slate-200 pt-5">
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <div>
+                    <h4 className="font-bold text-[#0F41A6]">Contactos</h4>
+                    <p className="text-sm text-slate-500">
+                      Personas asociadas a esta empresa.
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                    <h5 className="mb-3 font-semibold text-slate-700">
+                      Agregar contacto
+                    </h5>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      <div>
+                        <label className="mb-1 block text-xs font-semibold text-slate-600">
+                          Nombre *
+                        </label>
+                        <input
+                          value={contactForm.full_name}
+                          onChange={(e) =>
+                            setContactForm((current) => ({
+                              ...current,
+                              full_name: e.target.value,
+                            }))
+                          }
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="mb-1 block text-xs font-semibold text-slate-600">
+                          Correo
+                        </label>
+                        <input
+                          type="email"
+                          value={contactForm.email}
+                          onChange={(e) =>
+                            setContactForm((current) => ({
+                              ...current,
+                              email: e.target.value,
+                            }))
+                          }
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="mb-1 block text-xs font-semibold text-slate-600">
+                          Teléfono
+                        </label>
+                        <input
+                          value={contactForm.phone}
+                          onChange={(e) =>
+                            setContactForm((current) => ({
+                              ...current,
+                              phone: e.target.value,
+                            }))
+                          }
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="mb-1 block text-xs font-semibold text-slate-600">
+                          Puesto
+                        </label>
+                        <input
+                          value={contactForm.position}
+                          onChange={(e) =>
+                            setContactForm((current) => ({
+                              ...current,
+                              position: e.target.value,
+                            }))
+                          }
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="mb-1 block text-xs font-semibold text-slate-600">
+                          RFC
+                        </label>
+                        <input
+                          value={contactForm.rfc}
+                          onChange={(e) =>
+                            setContactForm((current) => ({
+                              ...current,
+                              rfc: e.target.value,
+                            }))
+                          }
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="mb-1 block text-xs font-semibold text-slate-600">
+                          Cumpleaños
+                        </label>
+                        <input
+                          type="date"
+                          value={contactForm.birthday}
+                          onChange={(e) =>
+                            setContactForm((current) => ({
+                              ...current,
+                              birthday: e.target.value,
+                            }))
+                          }
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="mt-3 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={addCompanyContact}
+                        className="rounded-xl bg-[#0540F2] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0F41A6]"
+                      >
+                        Agregar contacto
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {loadingContacts ? (
+                  <p className="text-sm text-slate-500">
+                    Cargando contactos...
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {companyContacts.map((contact) => (
+                      <div
+                        key={contact.id}
+                        className="rounded-xl border border-slate-200 p-3"
+                      >
+                        <p className="font-semibold text-slate-700">
+                          {contact.full_name}
+                        </p>
+                        <p className="text-sm text-slate-500">
+                          {contact.position || "Sin puesto"} ·{" "}
+                          {contact.email || "Sin correo"} ·{" "}
+                          {contact.phone || "Sin teléfono"}
+                        </p>
+                      </div>
+                    ))}
+
+                    {companyContacts.length === 0 && (
+                      <p className="rounded-xl border border-dashed border-slate-200 p-4 text-sm text-slate-500">
+                        Esta empresa aún no tiene contactos registrados.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </section>
             </div>
-          )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

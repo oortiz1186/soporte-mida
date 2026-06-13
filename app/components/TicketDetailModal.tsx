@@ -24,6 +24,13 @@ type Ticket = {
   assigned_by?: string | null;
   contact_channel?: string | null;
   created_at?: string | null;
+  closed_at?: string | null;
+  opened_at?: string | null;
+  open_duration_minutes?: number | null;
+  hourly_rate?: number | null;
+  estimated_cost?: number | null;
+  has_charge?: boolean | null;
+  charge_amount?: number | null;
   user_id?: string | null;
 };
 
@@ -87,6 +94,9 @@ export default function TicketDetailModal({
   const [savingComment, setSavingComment] = useState(false);
   const [activities, setActivities] = useState<TicketActivity[]>([]);
   const [loadingActivities, setLoadingActivities] = useState(false);
+  const [showCloseModal, setShowCloseModal] = useState(false);
+  const [willCharge, setWillCharge] = useState<"no" | "si">("no");
+  const [chargeAmount, setChargeAmount] = useState("");
 
   useEffect(() => {
     window.history.pushState({ modal: true }, "", window.location.href);
@@ -218,6 +228,10 @@ export default function TicketDetailModal({
   }
 
   async function cerrarTicket() {
+    if (willCharge === "si" && (!chargeAmount || Number(chargeAmount) <= 0)) {
+      showToast("Ingresa un importe válido.", "error");
+      return;
+    }
     setSaving(true);
 
     const now = new Date();
@@ -234,6 +248,18 @@ export default function TicketDetailModal({
       );
     }
 
+    const { data: settings } = await supabase
+      .from("system_settings")
+      .select("hourly_rate")
+      .limit(1)
+      .maybeSingle();
+
+    const hourlyRate = Number(settings?.hourly_rate || 0);
+    const estimatedCost =
+      durationMinutes && hourlyRate > 0
+        ? Number(((durationMinutes / 60) * hourlyRate).toFixed(2))
+        : 0;
+
     const { error } = await supabase
       .from("tickets")
       .update({
@@ -243,7 +269,12 @@ export default function TicketDetailModal({
         status_id: 3,
         end_time: endTime,
         duration: durationMinutes,
+        open_duration_minutes: durationMinutes,
         closed_at: now.toISOString(),
+        has_charge: willCharge === "si",
+        charge_amount: willCharge === "si" ? Number(chargeAmount) : null,
+        hourly_rate: hourlyRate,
+        estimated_cost: estimatedCost,
       })
       .eq("id", ticket.id);
 
@@ -259,7 +290,10 @@ export default function TicketDetailModal({
         ticket_id: ticket.id,
         ticket_number: ticket.ticket_number || null,
         activity_type: "ticket_closed",
-        description: "Ticket cerrado",
+        description:
+          willCharge === "si"
+            ? `Ticket cerrado con cobro por $${Number(chargeAmount).toFixed(2)}`
+            : "Ticket cerrado sin cobro",
         advisor_name: advisorName || null,
         user_id: advisorUserId || null,
       },
@@ -286,6 +320,7 @@ export default function TicketDetailModal({
       });
     }
 
+    setShowCloseModal(false);
     onUpdated();
     onClose();
   }
@@ -513,6 +548,48 @@ Gracias por contactar a Soporte MIDA.
     return "bg-[#F2F2F2] border-[#618FCE]/20";
   }
 
+  function formatDuration(minutes?: number | null) {
+    if (!minutes || minutes <= 0) return "Menos de 1 min";
+
+    const hours = Math.floor(minutes / 60);
+    const mins = minutes % 60;
+
+    if (hours === 0) return `${mins} min`;
+
+    return `${hours} h ${mins} min`;
+  }
+
+  function formatMoney(value?: number | null) {
+    if (!value || value <= 0) return "$0.00";
+
+    return new Intl.NumberFormat("es-MX", {
+      style: "currency",
+      currency: "MXN",
+    }).format(value);
+  }
+  function getEstimatedCost() {
+    const minutes =
+      ticket.open_duration_minutes || getCurrentOpenDuration() || 0;
+
+    const rate = ticket.hourly_rate || 0;
+
+    if (!minutes || !rate) return 0;
+
+    return Number(((minutes / 60) * rate).toFixed(2));
+  }
+  function getCurrentOpenDuration() {
+    const startDate = ticket.opened_at || ticket.created_at;
+
+    if (!startDate) return null;
+
+    const endDate = ticket.closed_at ? new Date(ticket.closed_at) : new Date();
+
+    return Math.max(
+      1,
+      Math.round((endDate.getTime() - new Date(startDate).getTime()) / 60000),
+    );
+  }
+
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center px-3 py-6">
       <div className="bg-[#F2F2F2] text-[#0F41A6] w-full max-w-3xl rounded-2xl shadow-2xl max-h-[90vh] overflow-y-auto border border-[#618FCE]/30">
@@ -568,6 +645,41 @@ Gracias por contactar a Soporte MIDA.
                 <span className="font-semibold">Asesor:</span>{" "}
                 {ticket.assigned_by || "-"}
               </p>
+              <p>
+                <span className="font-semibold">Tiempo abierto:</span>{" "}
+                {formatDuration(
+                  ticket.open_duration_minutes || getCurrentOpenDuration(),
+                )}
+              </p>
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mt-3">
+                <div className="rounded-xl bg-blue-50 border border-blue-100 p-3">
+                  <p className="text-xs text-slate-500">Costo por hora</p>
+                  <p className="font-bold text-[#0F41A6]">
+                    {formatMoney(ticket.hourly_rate)}
+                  </p>
+                </div>
+
+                <div className="rounded-xl bg-green-50 border border-green-100 p-3">
+                  <p className="text-xs text-slate-500">Costo estimado</p>
+                  <p className="font-bold text-green-700">
+                    {formatMoney(ticket.estimated_cost || getEstimatedCost())}
+                  </p>
+                </div>
+
+                <div className="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                  <p className="text-xs text-slate-500">Cobro</p>
+                  <p className="font-bold text-slate-700">
+                    {ticket.has_charge ? "Sí" : "No"}
+                  </p>
+                </div>
+
+                <div className="rounded-xl bg-orange-50 border border-orange-100 p-3">
+                  <p className="text-xs text-slate-500">Importe cobrado</p>
+                  <p className="font-bold text-orange-700">
+                    {formatMoney(ticket.charge_amount)}
+                  </p>
+                </div>
+              </div>
               <p className="md:col-span-2">
                 <span className="font-semibold">Asunto:</span>{" "}
                 {ticket.subject || "-"}
@@ -811,7 +923,7 @@ Gracias por contactar a Soporte MIDA.
 
             <button
               type="button"
-              onClick={cerrarTicket}
+              onClick={() => setShowCloseModal(true)}
               disabled={saving}
               className="bg-green-600 hover:bg-green-700 text-white px-5 py-3 rounded-lg font-semibold transition disabled:opacity-60"
             >
@@ -820,6 +932,79 @@ Gracias por contactar a Soporte MIDA.
           </div>
         </div>
       </div>
+      {showCloseModal && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+            <h3 className="text-xl font-bold text-[#0F41A6]">Cerrar ticket</h3>
+
+            <p className="mt-2 text-sm text-slate-500">
+              Antes de cerrar el ticket, indica si este servicio tendrá cobro.
+            </p>
+
+            <div className="mt-5 space-y-3">
+              <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-3">
+                <input
+                  type="radio"
+                  name="willCharge"
+                  checked={willCharge === "no"}
+                  onChange={() => {
+                    setWillCharge("no");
+                    setChargeAmount("");
+                  }}
+                />
+                <span className="font-medium text-slate-700">No cobrar</span>
+              </label>
+
+              <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-3">
+                <input
+                  type="radio"
+                  name="willCharge"
+                  checked={willCharge === "si"}
+                  onChange={() => setWillCharge("si")}
+                />
+                <span className="font-medium text-slate-700">Sí cobrar</span>
+              </label>
+
+              {willCharge === "si" && (
+                <div>
+                  <label className="mb-1 block text-sm font-semibold text-slate-700">
+                    Importe a cobrar
+                  </label>
+
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={chargeAmount}
+                    onChange={(e) => setChargeAmount(e.target.value)}
+                    placeholder="Ej. 850.00"
+                    className="w-full rounded-lg border border-slate-300 p-3 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setShowCloseModal(false)}
+                className="rounded-lg border border-slate-300 px-4 py-2.5 font-semibold text-slate-600 hover:bg-slate-50"
+              >
+                Cancelar
+              </button>
+
+              <button
+                type="button"
+                onClick={cerrarTicket}
+                disabled={saving}
+                className="rounded-lg bg-green-600 px-4 py-2.5 font-semibold text-white hover:bg-green-700 disabled:opacity-60"
+              >
+                {saving ? "Cerrando..." : "Confirmar cierre"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

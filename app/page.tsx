@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import SettingsManager from "../app/components/settings/SettingManager";
+import CatalogsManager from "../app/components/settings/CatalogsManager";
+import SystemSettings from "../app/components/settings/SystemSettings";
 import { supabase } from "./lib/supabase";
 import Navbar from "./components/Navbar";
 import { useIdleLogout } from "./hooks/useIdleLogout";
 import DashboardCards from "./components/DashboardCards";
 import TicketsTable from "./components/TicketsTable";
+import TicketTimeStats from "./components/TicketTimeStats";
+import FinancialStats from "./components/FinancialStats";
 import TicketsFilters from "./components/TicketsFilters";
 import NewTicketForm from "./components/NewTicketForm";
 import DashboardSummary from "./components/DashboardSummary";
@@ -473,6 +476,8 @@ export default function HomePage() {
                   setAdvisorFilter("todos");
                 }}
               />
+              <TicketTimeStats tickets={tickets} userRole={advisor?.role} />
+              {advisor?.role === "admin" && <FinancialStats tickets={tickets} />}
 
               <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
                 <div className="xl:col-span-2">
@@ -651,8 +656,12 @@ export default function HomePage() {
             />
           )}
 
-          {activeSection === "configuracion" && (
-            <SettingsManager
+          {activeSection === "catalogos" && (
+            <CatalogsManager showToast={showToast} />
+          )}
+
+          {activeSection === "sistema" && (
+            <SystemSettings
               showToast={showToast}
               onSessionTimeoutChange={setSessionTimeoutHours}
             />
