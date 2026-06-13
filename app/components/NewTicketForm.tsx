@@ -422,6 +422,50 @@ export default function NewTicketForm({
                 )}
             </div>
 
+            {loadingCompanyContacts && (
+              <div className="md:col-span-2 rounded-xl border border-blue-100 bg-blue-50 p-3 text-sm text-[#0F41A6]">
+                Cargando contactos de la empresa...
+              </div>
+            )}
+
+            {companyContacts.length > 0 && (
+              <div className="md:col-span-2">
+                <label className={labelClass}>Contacto registrado</label>
+
+                <select
+                  value={selectedContactId}
+                  onChange={(e) => {
+                    const contactId = e.target.value;
+                    setSelectedContactId(contactId);
+
+                    const selected = companyContacts.find(
+                      (contact) => contact.id === contactId,
+                    );
+
+                    if (!selected) return;
+
+                    setContactPerson(selected.full_name || "");
+                    setClientEmail(selected.email || "");
+                    setClientPhone(selected.phone || "");
+                  }}
+                  className={inputClass}
+                >
+                  <option value="">Selecciona un contacto</option>
+
+                  {companyContacts.map((contact) => (
+                    <option key={contact.id} value={contact.id}>
+                      {contact.full_name}
+                      {contact.position ? ` - ${contact.position}` : ""}
+                    </option>
+                  ))}
+                </select>
+
+                <p className="mt-1 text-xs text-slate-400">
+                  Al seleccionar un contacto se llenará nombre, correo y
+                  teléfono.
+                </p>
+              </div>
+            )}
             <div>
               <label className={labelClass}>Contacto *</label>
               <input

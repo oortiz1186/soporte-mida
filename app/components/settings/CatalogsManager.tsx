@@ -101,13 +101,14 @@ export default function CatalogsManager({ showToast, hideHeader }: Props) {
   async function loadItems(catalog: CatalogConfig) {
     setLoading(true);
 
+    const selectColumns =
+      catalog.table === "ticket_companies"
+        ? "id,name,active,rfc,email,phone,parent_company_id,address,notes"
+        : "id,name,active";
+
     const { data, error } = await supabase
       .from(catalog.table)
-      .select(
-        catalog.table === "ticket_companies"
-          ? "id, name, active, rfc, email, phone, parent_company_id, address, notes"
-          : "id, name, active",
-      )
+      .select(selectColumns)
       .order("name", { ascending: true });
 
     setLoading(false);
