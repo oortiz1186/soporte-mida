@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { Resend } from "resend";
+import nodemailer from "nodemailer";
+import { supabase } from "@/app/lib/supabase";
 
 type EmailType = "created" | "comment" | "status" | "closed";
 
@@ -176,37 +177,59 @@ export async function POST(request: Request) {
       );
     }
 
-    const resendApiKey = process.env.RESEND_API_KEY;
-    const mailFrom = process.env.MAIL_FROM;
+    const { data: settings, error: settingsError } = await supabase
+      .from("system_settings")
+      .select(
+        "email_from, email_from_name, smtp_host, smtp_port, smtp_user, smtp_password, smtp_secure",
+      )
+      .limit(1)
+      .maybeSingle();
 
-    if (!resendApiKey || !mailFrom) {
+    if (settingsError || !settings) {
       return NextResponse.json(
-        { error: "Faltan variables de entorno para enviar correos." },
+        { error: "No se pudo cargar la configuración de correo." },
         { status: 500 },
       );
     }
 
-    const resend = new Resend(resendApiKey);
+    if (
+      !settings.email_from ||
+      !settings.smtp_host ||
+      !settings.smtp_port ||
+      !settings.smtp_user ||
+      !settings.smtp_password
+    ) {
+      return NextResponse.json(
+        { error: "Falta configurar el correo SMTP en Configuración." },
+        { status: 500 },
+      );
+    }
 
-    const { error } = await resend.emails.send({
-      from: mailFrom,
+    const transporter = nodemailer.createTransport({
+      host: settings.smtp_host,
+      port: Number(settings.smtp_port),
+      secure: Boolean(settings.smtp_secure),
+      auth: {
+        user: settings.smtp_user,
+        pass: settings.smtp_password,
+      },
+    });
+
+    await transporter.sendMail({
+      from: settings.email_from_name
+        ? `"${settings.email_from_name}" <${settings.email_from}>`
+        : settings.email_from,
       to: body.email,
       replyTo: body.advisorEmail || undefined,
       subject: getEmailSubject(body.type, body.ticketNumber),
       html: buildHtml(body),
     });
 
-    if (error) {
-      console.log("MAIL_FROM:", process.env.MAIL_FROM);
-      console.error("RESEND ERROR:", error);
-
-      return NextResponse.json({ error: error }, { status: 400 });
-    }
-
     return NextResponse.json({
       message: "Correo enviado correctamente.",
     });
-  } catch {
+  } catch (error) {
+    console.error("SMTP ERROR:", error);
     return NextResponse.json(
       { error: "Error inesperado al enviar correo." },
       { status: 500 },
