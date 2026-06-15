@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
-import { Save, Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, MailCheck } from "lucide-react";
 
 type Props = {
   showToast: (message: string, type?: "success" | "error" | "info") => void;
@@ -41,6 +41,8 @@ export default function SystemSettings({
   const [smtpPassword, setSmtpPassword] = useState("");
   const [savedSmtpPassword, setSavedSmtpPassword] = useState("");
   const [smtpSecure, setSmtpSecure] = useState(false);
+  const [testingSmtp, setTestingSmtp] = useState(false);
+  const [testEmailTo, setTestEmailTo] = useState("");
 
   async function loadSettings() {
     setLoading(true);
@@ -197,6 +199,47 @@ export default function SystemSettings({
     showToast("Configuración guardada correctamente.", "success");
   }
 
+  async function testSmtp() {
+    if (!testEmailTo.trim()) {
+      showToast("Escribe un correo destino para la prueba.", "error");
+      return;
+    }
+
+    setTestingSmtp(true);
+
+    const response = await fetch("/api/settings/email/test", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        to: testEmailTo,
+        emailFrom,
+        emailFromName,
+        smtpHost,
+        smtpPort,
+        smtpUser,
+        smtpPassword,
+        savedSmtpPassword,
+        smtpSecure,
+      }),
+    });
+
+    const result = await response.json();
+
+    setTestingSmtp(false);
+
+    if (!response.ok) {
+      showToast(
+        result.error || "No se pudo enviar el correo de prueba.",
+        "error",
+      );
+      return;
+    }
+
+    showToast("Correo de prueba enviado correctamente.", "success");
+  }
+
   async function uploadBrandingFile(file: File, type: "logo" | "favicon") {
     const validTypes = [
       "image/png",
@@ -310,72 +353,74 @@ export default function SystemSettings({
         ))}
       </div>
       {activeTab === "general" && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
-              Tiempo de cierre por inactividad
-            </label>
+        <section className="rounded-2xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
+                Tiempo de cierre por inactividad
+              </label>
 
-            <select
-              value={sessionTimeoutHours}
-              onChange={(e) => setSessionTimeoutHours(e.target.value)}
-              className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
-            >
-              <option value="0.5">30 minutos</option>
-              <option value="1">1 hora</option>
-              <option value="2">2 horas</option>
-              <option value="4">4 horas</option>
-              <option value="8">8 horas</option>
-              <option value="12">12 horas</option>
-              <option value="24">24 horas</option>
-            </select>
+              <select
+                value={sessionTimeoutHours}
+                onChange={(e) => setSessionTimeoutHours(e.target.value)}
+                className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
+              >
+                <option value="0.5">30 minutos</option>
+                <option value="1">1 hora</option>
+                <option value="2">2 horas</option>
+                <option value="4">4 horas</option>
+                <option value="8">8 horas</option>
+                <option value="12">12 horas</option>
+                <option value="24">24 horas</option>
+              </select>
 
-            <p className="text-xs text-slate-400 mt-1">
-              Si el usuario no tiene actividad durante este tiempo, se cerrará
-              la sesión.
-            </p>
+              <p className="text-xs text-slate-400 mt-1">
+                Si el usuario no tiene actividad durante este tiempo, se cerrará
+                la sesión.
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
+                Límite de archivos adjuntos MB
+              </label>
+
+              <input
+                type="number"
+                min="1"
+                value={attachmentLimitMb}
+                onChange={(e) => setAttachmentLimitMb(e.target.value)}
+                className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
+              />
+
+              <p className="text-xs text-slate-400 mt-1">
+                Este valor queda listo para conectar después con los adjuntos.
+              </p>
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
+                Costo por hora
+              </label>
+
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={hourlyRate}
+                onChange={(e) => setHourlyRate(e.target.value)}
+                className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
+              />
+
+              <p className="text-xs text-slate-400 mt-1">
+                Se usará para calcular el costo estimado al cerrar tickets.
+              </p>
+            </div>
           </div>
-
-          <div>
-            <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
-              Límite de archivos adjuntos MB
-            </label>
-
-            <input
-              type="number"
-              min="1"
-              value={attachmentLimitMb}
-              onChange={(e) => setAttachmentLimitMb(e.target.value)}
-              className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
-            />
-
-            <p className="text-xs text-slate-400 mt-1">
-              Este valor queda listo para conectar después con los adjuntos.
-            </p>
-          </div>
-          <div>
-            <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
-              Costo por hora
-            </label>
-
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              value={hourlyRate}
-              onChange={(e) => setHourlyRate(e.target.value)}
-              className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
-            />
-
-            <p className="text-xs text-slate-400 mt-1">
-              Se usará para calcular el costo estimado al cerrar tickets.
-            </p>
-          </div>
-        </div>
+        </section>
       )}
 
       {activeTab === "identidad" && (
-        <div className="pt-2">
+        <section className="rounded-2xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
           <h4 className="text-lg font-bold text-[#0F41A6] mb-1">
             Identidad y contacto
           </h4>
@@ -453,7 +498,7 @@ export default function SystemSettings({
             />
           </div> */}
           </div>
-        </div>
+        </section>
       )}
       {activeTab === "correo" && (
         <div className="pt-2">
@@ -567,6 +612,36 @@ export default function SystemSettings({
             Para puerto 465 normalmente se activa SSL/TLS. Para puerto 587
             normalmente se deja desactivado y usa STARTTLS.
           </p>
+          <div className="mt-5 rounded-2xl border border-blue-100 bg-white p-4">
+            <h5 className="text-sm font-bold text-[#0F41A6] mb-1">
+              Probar configuración SMTP
+            </h5>
+
+            <p className="text-xs text-slate-500 mb-3">
+              Envía un correo de prueba para validar que los datos SMTP
+              funcionan.
+            </p>
+
+            <div className="flex flex-col md:flex-row gap-3">
+              <input
+                type="email"
+                value={testEmailTo}
+                onChange={(e) => setTestEmailTo(e.target.value)}
+                placeholder="correo@destino.com"
+                className="flex-1 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
+              />
+
+              <button
+                type="button"
+                disabled={testingSmtp}
+                onClick={testSmtp}
+                className="inline-flex items-center justify-center gap-2 bg-[#0F41A6] hover:bg-[#0540F2] text-white px-4 py-2.5 rounded-xl font-semibold transition disabled:opacity-60"
+              >
+                <MailCheck size={18} />
+                {testingSmtp ? "Enviando..." : "Probar SMTP"}
+              </button>
+            </div>
+          </div>
         </div>
       )}
       {activeTab === "branding" && (
