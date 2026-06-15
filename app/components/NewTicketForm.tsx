@@ -189,6 +189,12 @@ export default function NewTicketForm({
       .from("tickets")
       .insert([
         {
+          company_id:
+            companies.find(
+              (company) =>
+                company.name.toLowerCase() === companyName.trim().toLowerCase(),
+            )?.id || null,
+          company_contact_id: selectedContactId || null,
           company_name: companyName.trim(),
           client_name: contactPerson.trim(),
           client_phone: clientPhone.trim() || null,
@@ -466,14 +472,7 @@ export default function NewTicketForm({
                 </p>
               </div>
             )}
-            <div>
-              <label className={labelClass}>Contacto *</label>
-              <input
-                className={inputClass}
-                value={contactPerson}
-                onChange={(e) => setContactPerson(e.target.value)}
-              />
-            </div>
+          
 
             <div>
               <label className={labelClass}>Teléfono</label>
@@ -505,7 +504,7 @@ export default function NewTicketForm({
                   setContactChannel(e.target.value);
                   setOpenCatalog("channel");
                 }}
-                placeholder="Escribe al menos 3 caracteres"
+                placeholder="Busca un medio de contacto"
                 disabled={loadingCatalogs}
               />
 
@@ -532,27 +531,13 @@ export default function NewTicketForm({
                 )}
 
               {openCatalog === "channel" &&
-                shouldShowAddButton(contactChannels, contactChannel) && (
-                  <button
-                    type="button"
-                    className="absolute left-0 right-0 top-full z-[9999] mt-2 w-full rounded-xl border border-dashed border-[#0540F2] bg-blue-50 px-3 py-2 text-sm font-semibold text-[#0540F2] shadow-2xl hover:bg-blue-100"
-                    onClick={() =>
-                      agregarCatalogo(
-                        "ticket_contact_channels",
-                        contactChannel,
-                        (option) => {
-                          setContactChannels((current) =>
-                            addOrReplaceOption(current, option),
-                          );
-                          setContactChannel(option.name);
-                          setOpenCatalog(null);
-                        },
-                        () => {},
-                      )
-                    }
-                  >
-                    + Agregar "{contactChannel.trim()}"
-                  </button>
+                contactChannel.trim().length >= 3 &&
+                getCatalogMatches(contactChannels, contactChannel).length ===
+                  0 && (
+                  <p className="mt-2 text-xs text-slate-400">
+                    No se encontró el medio. Agrégalo desde Configuración &gt;
+                    Catálogos.
+                  </p>
                 )}
             </div>
           </div>
