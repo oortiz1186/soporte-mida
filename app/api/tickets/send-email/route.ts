@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 import nodemailer from "nodemailer";
-import { supabase } from "@/app/lib/supabase";
+import { createClient } from "@supabase/supabase-js";
+import { decryptText } from "@/app/lib/crypto";
 
+const supabaseServer = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY!,
+);
 type EmailType = "created" | "comment" | "status" | "closed";
 
 const statusLabels: Record<number, string> = {
@@ -177,7 +182,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const { data: settings, error: settingsError } = await supabase
+    const { data: settings, error: settingsError } = await supabaseServer
       .from("system_settings")
       .select(
         "email_from, email_from_name, smtp_host, smtp_port, smtp_user, smtp_password, smtp_secure",
@@ -211,7 +216,7 @@ export async function POST(request: Request) {
       secure: Boolean(settings.smtp_secure),
       auth: {
         user: settings.smtp_user,
-        pass: settings.smtp_password,
+        pass: decryptText(settings.smtp_password),
       },
     });
 
@@ -230,9 +235,12 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error("SMTP ERROR:", error);
-    return NextResponse.json(
-      { error: "Error inesperado al enviar correo." },
-      { status: 500 },
-    );
+
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Error inesperado al enviar correo.";
+
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

@@ -34,11 +34,8 @@ export default function SystemSettings({
   const [smtpPort, setSmtpPort] = useState("587");
   const [smtpUser, setSmtpUser] = useState("");
   const [smtpPassword, setSmtpPassword] = useState("");
+  const [savedSmtpPassword, setSavedSmtpPassword] = useState("");
   const [smtpSecure, setSmtpSecure] = useState(false);
-
-  useEffect(() => {
-    loadSettings();
-  }, []);
 
   async function loadSettings() {
     setLoading(true);
@@ -47,19 +44,26 @@ export default function SystemSettings({
       .from("system_settings")
       .select(
         `
-    id,
-    session_timeout_hours,
-    attachment_limit_mb,
-    hourly_rate,
-    company_name,
-    system_name,
-    support_email,
-    phone_text,
-    whatsapp_number,
-    whatsapp_message,
-    logo_url,
-    favicon_url
-  `,
+  id,
+  session_timeout_hours,
+  attachment_limit_mb,
+  hourly_rate,
+  company_name,
+  system_name,
+  support_email,
+  phone_text,
+  whatsapp_number,
+  whatsapp_message,
+  logo_url,
+  favicon_url,
+  email_from,
+  email_from_name,
+  smtp_host,
+  smtp_port,
+  smtp_user,
+  smtp_password,
+  smtp_secure
+`,
       )
       .limit(1)
       .maybeSingle();
@@ -84,9 +88,25 @@ export default function SystemSettings({
       setWhatsappMessage(data.whatsapp_message ?? "");
       setLogoUrl(data.logo_url ?? "/logo-mida.svg");
       setFaviconUrl(data.favicon_url ?? "/favicon.ico");
+      setEmailFrom(data.email_from ?? "");
+      setEmailFromName(data.email_from_name ?? "");
+      setSmtpHost(data.smtp_host ?? "");
+      setSmtpPort(String(data.smtp_port ?? 587));
+      setSmtpUser(data.smtp_user ?? "");
+      setSmtpPassword(data.smtp_password ? "********" : "");
+      setSavedSmtpPassword(data.smtp_password ?? "");
+      setSmtpSecure(Boolean(data.smtp_secure));
       onSessionTimeoutChange?.(Number(data.session_timeout_hours ?? 8));
     }
   }
+
+  useEffect(() => {
+    async function initSettings() {
+      await loadSettings();
+    }
+
+    initSettings();
+  }, []);
 
   async function saveSettings() {
     if (!settingId) {
@@ -129,7 +149,6 @@ export default function SystemSettings({
         whatsapp_message: whatsappMessage,
         logo_url: logoUrl,
         favicon_url: faviconUrl,
-
         updated_at: new Date().toISOString(),
       })
       .eq("id", settingId);
@@ -138,6 +157,34 @@ export default function SystemSettings({
 
     if (error) {
       showToast(error.message, "error");
+      return;
+    }
+
+    const emailResponse = await fetch("/api/settings/email", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        settingId,
+        emailFrom,
+        emailFromName,
+        smtpHost,
+        smtpPort,
+        smtpUser,
+        smtpPassword,
+        savedSmtpPassword,
+        smtpSecure,
+      }),
+    });
+
+    const emailResult = await emailResponse.json();
+
+    if (!emailResponse.ok) {
+      showToast(
+        emailResult.error || "No se pudo guardar el correo SMTP.",
+        "error",
+      );
       return;
     }
 
@@ -373,6 +420,108 @@ export default function SystemSettings({
             />
           </div> */}
         </div>
+      </div>
+      <div className="border-t border-slate-200 pt-6">
+        <h4 className="text-lg font-bold text-[#0F41A6] mb-1">
+          Configuración de correo SMTP
+        </h4>
+
+        <p className="text-sm text-slate-500 mb-4">
+          Datos del servidor que se usará para enviar correos automáticos.
+        </p>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
+              Correo remitente
+            </label>
+            <input
+              type="email"
+              value={emailFrom}
+              onChange={(e) => setEmailFrom(e.target.value)}
+              placeholder="soporte@tuempresa.com"
+              className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
+              Nombre remitente
+            </label>
+            <input
+              value={emailFromName}
+              onChange={(e) => setEmailFromName(e.target.value)}
+              placeholder="Soporte MIDA"
+              className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
+              Servidor SMTP
+            </label>
+            <input
+              value={smtpHost}
+              onChange={(e) => setSmtpHost(e.target.value)}
+              placeholder="smtp.gmail.com"
+              className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
+              Puerto
+            </label>
+            <input
+              type="number"
+              value={smtpPort}
+              onChange={(e) => setSmtpPort(e.target.value)}
+              placeholder="587"
+              className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
+              Usuario SMTP
+            </label>
+            <input
+              value={smtpUser}
+              onChange={(e) => setSmtpUser(e.target.value)}
+              placeholder="usuario@tuempresa.com"
+              className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
+              Contraseña SMTP
+            </label>
+            <input
+              type="password"
+              value={smtpPassword}
+              onChange={(e) => setSmtpPassword(e.target.value)}
+              placeholder="Contraseña o app password"
+              className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
+            />
+          </div>
+
+          <label className="md:col-span-2 flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+            <input
+              type="checkbox"
+              checked={smtpSecure}
+              onChange={(e) => setSmtpSecure(e.target.checked)}
+            />
+            <span className="text-sm font-semibold text-[#0F41A6]">
+              Usar conexión segura SSL/TLS
+            </span>
+          </label>
+        </div>
+
+        <p className="text-xs text-slate-400 mt-3">
+          Para puerto 465 normalmente se activa SSL/TLS. Para puerto 587
+          normalmente se deja desactivado y usa STARTTLS.
+        </p>
       </div>
       <div className="border-t border-slate-200 pt-6">
         <h4 className="text-lg font-bold text-[#0F41A6] mb-1">Branding</h4>

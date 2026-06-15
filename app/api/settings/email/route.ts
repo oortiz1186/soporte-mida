@@ -1,0 +1,48 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
+import { encryptText } from "@/app/lib/crypto";
+
+const supabaseServer = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY!,
+);
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+
+    const smtpPassword =
+      body.smtpPassword === "********"
+        ? body.savedSmtpPassword
+        : encryptText(body.smtpPassword || "");
+
+    const { error } = await supabaseServer
+      .from("system_settings")
+      .update({
+        email_from: body.emailFrom || null,
+        email_from_name: body.emailFromName || null,
+        smtp_host: body.smtpHost || null,
+        smtp_port: Number(body.smtpPort || 587),
+        smtp_user: body.smtpUser || null,
+        smtp_password: smtpPassword || null,
+        smtp_secure: Boolean(body.smtpSecure),
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", body.settingId);
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+
+    return NextResponse.json({
+      message: "Configuración de correo guardada correctamente.",
+    });
+  } catch (error) {
+    const message =
+      error instanceof Error
+        ? error.message
+        : "No se pudo guardar la configuración de correo.";
+
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
