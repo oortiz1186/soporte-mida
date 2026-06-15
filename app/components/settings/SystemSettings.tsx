@@ -21,6 +21,9 @@ export default function SystemSettings({
   const [saving, setSaving] = useState(false);
   const [companyName, setCompanyName] = useState("");
   const [showSmtpPassword, setShowSmtpPassword] = useState(false);
+  const [activeTab, setActiveTab] = useState<
+    "general" | "identidad" | "correo" | "branding"
+  >("general");
   const [systemName, setSystemName] = useState("");
   const [supportEmail, setSupportEmail] = useState("");
   const [phoneText, setPhoneText] = useState("");
@@ -281,136 +284,164 @@ export default function SystemSettings({
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-          <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
-            Tiempo de cierre por inactividad
-          </label>
-
-          <select
-            value={sessionTimeoutHours}
-            onChange={(e) => setSessionTimeoutHours(e.target.value)}
-            className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
+      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+        {[
+          { key: "general", label: "General" },
+          { key: "identidad", label: "Identidad" },
+          { key: "correo", label: "Correo SMTP" },
+          { key: "branding", label: "Branding" },
+        ].map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            onClick={() =>
+              setActiveTab(
+                tab.key as "general" | "identidad" | "correo" | "branding",
+              )
+            }
+            className={`rounded-t-xl px-4 py-2 text-sm font-semibold transition ${
+              activeTab === tab.key
+                ? "bg-[#0540F2] text-white"
+                : "bg-slate-50 text-slate-600 hover:bg-blue-50 hover:text-[#0540F2]"
+            }`}
           >
-            <option value="0.5">30 minutos</option>
-            <option value="1">1 hora</option>
-            <option value="2">2 horas</option>
-            <option value="4">4 horas</option>
-            <option value="8">8 horas</option>
-            <option value="12">12 horas</option>
-            <option value="24">24 horas</option>
-          </select>
-
-          <p className="text-xs text-slate-400 mt-1">
-            Si el usuario no tiene actividad durante este tiempo, se cerrará la
-            sesión.
-          </p>
-        </div>
-
-        <div>
-          <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
-            Límite de archivos adjuntos MB
-          </label>
-
-          <input
-            type="number"
-            min="1"
-            value={attachmentLimitMb}
-            onChange={(e) => setAttachmentLimitMb(e.target.value)}
-            className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
-          />
-
-          <p className="text-xs text-slate-400 mt-1">
-            Este valor queda listo para conectar después con los adjuntos.
-          </p>
-        </div>
-        <div>
-          <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
-            Costo por hora
-          </label>
-
-          <input
-            type="number"
-            min="0"
-            step="0.01"
-            value={hourlyRate}
-            onChange={(e) => setHourlyRate(e.target.value)}
-            className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
-          />
-
-          <p className="text-xs text-slate-400 mt-1">
-            Se usará para calcular el costo estimado al cerrar tickets.
-          </p>
-        </div>
+            {tab.label}
+          </button>
+        ))}
       </div>
-
-      <div className="border-t border-slate-200 pt-6">
-        <h4 className="text-lg font-bold text-[#0F41A6] mb-1">
-          Identidad y contacto
-        </h4>
-
-        <p className="text-sm text-slate-500 mb-4">
-          Datos visibles del sistema y medios de atención.
-        </p>
-
+      {activeTab === "general" && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
-              Nombre empresa
+              Tiempo de cierre por inactividad
             </label>
-            <input
-              value={companyName}
-              onChange={(e) => setCompanyName(e.target.value)}
+
+            <select
+              value={sessionTimeoutHours}
+              onChange={(e) => setSessionTimeoutHours(e.target.value)}
               className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
-            />
+            >
+              <option value="0.5">30 minutos</option>
+              <option value="1">1 hora</option>
+              <option value="2">2 horas</option>
+              <option value="4">4 horas</option>
+              <option value="8">8 horas</option>
+              <option value="12">12 horas</option>
+              <option value="24">24 horas</option>
+            </select>
+
+            <p className="text-xs text-slate-400 mt-1">
+              Si el usuario no tiene actividad durante este tiempo, se cerrará
+              la sesión.
+            </p>
           </div>
 
           <div>
             <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
-              Nombre sistema
+              Límite de archivos adjuntos MB
             </label>
+
             <input
-              value={systemName}
-              onChange={(e) => setSystemName(e.target.value)}
+              type="number"
+              min="1"
+              value={attachmentLimitMb}
+              onChange={(e) => setAttachmentLimitMb(e.target.value)}
               className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
             />
-          </div>
 
+            <p className="text-xs text-slate-400 mt-1">
+              Este valor queda listo para conectar después con los adjuntos.
+            </p>
+          </div>
           <div>
             <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
-              Correo soporte
+              Costo por hora
             </label>
+
             <input
-              type="email"
-              value={supportEmail}
-              onChange={(e) => setSupportEmail(e.target.value)}
+              type="number"
+              min="0"
+              step="0.01"
+              value={hourlyRate}
+              onChange={(e) => setHourlyRate(e.target.value)}
               className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
             />
-          </div>
 
-          <div>
-            <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
-              Teléfono
-            </label>
-            <input
-              value={phoneText}
-              onChange={(e) => setPhoneText(e.target.value)}
-              className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
-            />
+            <p className="text-xs text-slate-400 mt-1">
+              Se usará para calcular el costo estimado al cerrar tickets.
+            </p>
           </div>
+        </div>
+      )}
 
-          <div>
-            <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
-              WhatsApp
-            </label>
-            <input
-              value={whatsappNumber}
-              onChange={(e) => setWhatsappNumber(e.target.value)}
-              className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
-            />
-          </div>
+      {activeTab === "identidad" && (
+        <div className="pt-2">
+          <h4 className="text-lg font-bold text-[#0F41A6] mb-1">
+            Identidad y contacto
+          </h4>
 
-          {/* <div className="md:col-span-2">
+          <p className="text-sm text-slate-500 mb-4">
+            Datos visibles del sistema y medios de atención.
+          </p>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
+                Nombre empresa
+              </label>
+              <input
+                value={companyName}
+                onChange={(e) => setCompanyName(e.target.value)}
+                className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
+                Nombre sistema
+              </label>
+              <input
+                value={systemName}
+                onChange={(e) => setSystemName(e.target.value)}
+                className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
+                Correo soporte
+              </label>
+              <input
+                type="email"
+                value={supportEmail}
+                onChange={(e) => setSupportEmail(e.target.value)}
+                className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
+                Teléfono
+              </label>
+              <input
+                value={phoneText}
+                onChange={(e) => setPhoneText(e.target.value)}
+                className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
+                WhatsApp
+              </label>
+              <input
+                value={whatsappNumber}
+                onChange={(e) => setWhatsappNumber(e.target.value)}
+                className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
+              />
+            </div>
+
+            {/* <div className="md:col-span-2">
             <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
               Mensaje predeterminado WhatsApp
             </label>
@@ -421,195 +452,204 @@ export default function SystemSettings({
               className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
             />
           </div> */}
+          </div>
         </div>
-      </div>
-      <div className="border-t border-slate-200 pt-6">
-        <h4 className="text-lg font-bold text-[#0F41A6] mb-1">
-          Configuración de correo SMTP
-        </h4>
+      )}
+      {activeTab === "correo" && (
+        <div className="pt-2">
+          <h4 className="text-lg font-bold text-[#0F41A6] mb-1">
+            Configuración de correo SMTP
+          </h4>
 
-        <p className="text-sm text-slate-500 mb-4">
-          Datos del servidor que se usará para enviar correos automáticos.
-        </p>
+          <p className="text-sm text-slate-500 mb-4">
+            Datos del servidor que se usará para enviar correos automáticos.
+          </p>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
-              Correo remitente
-            </label>
-            <input
-              type="email"
-              value={emailFrom}
-              onChange={(e) => setEmailFrom(e.target.value)}
-              placeholder="soporte@tuempresa.com"
-              className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
-              Nombre remitente
-            </label>
-            <input
-              value={emailFromName}
-              onChange={(e) => setEmailFromName(e.target.value)}
-              placeholder="Soporte MIDA"
-              className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
-              Servidor SMTP
-            </label>
-            <input
-              value={smtpHost}
-              onChange={(e) => setSmtpHost(e.target.value)}
-              placeholder="smtp.gmail.com"
-              className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
-              Puerto
-            </label>
-            <input
-              type="number"
-              value={smtpPort}
-              onChange={(e) => setSmtpPort(e.target.value)}
-              placeholder="587"
-              className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
-              Usuario SMTP
-            </label>
-            <input
-              value={smtpUser}
-              onChange={(e) => setSmtpUser(e.target.value)}
-              placeholder="usuario@tuempresa.com"
-              className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
-              Contraseña SMTP
-            </label>
-            <div className="relative">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
+                Correo remitente
+              </label>
               <input
-                type={showSmtpPassword ? "text" : "password"}
-                value={smtpPassword}
-                onChange={(e) => setSmtpPassword(e.target.value)}
-                placeholder="Contraseña o app password"
-                className="w-full border border-slate-200 rounded-xl px-3 py-2.5 pr-12 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                type="email"
+                value={emailFrom}
+                onChange={(e) => setEmailFrom(e.target.value)}
+                placeholder="soporte@tuempresa.com"
+                className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
+                Nombre remitente
+              </label>
+              <input
+                value={emailFromName}
+                onChange={(e) => setEmailFromName(e.target.value)}
+                placeholder="Soporte MIDA"
+                className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
+                Servidor SMTP
+              </label>
+              <input
+                value={smtpHost}
+                onChange={(e) => setSmtpHost(e.target.value)}
+                placeholder="smtp.gmail.com"
+                className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
+                Puerto
+              </label>
+              <input
+                type="number"
+                value={smtpPort}
+                onChange={(e) => setSmtpPort(e.target.value)}
+                placeholder="587"
+                className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
+                Usuario SMTP
+              </label>
+              <input
+                value={smtpUser}
+                onChange={(e) => setSmtpUser(e.target.value)}
+                placeholder="usuario@tuempresa.com"
+                className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-[#0F41A6] mb-1">
+                Contraseña SMTP
+              </label>
+              <div className="relative">
+                <input
+                  type={showSmtpPassword ? "text" : "password"}
+                  value={smtpPassword}
+                  onChange={(e) => setSmtpPassword(e.target.value)}
+                  placeholder="Contraseña o app password"
+                  className="w-full border border-slate-200 rounded-xl px-3 py-2.5 pr-12 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                />
+
+                <button
+                  type="button"
+                  onClick={() => setShowSmtpPassword(!showSmtpPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0540F2]"
+                >
+                  {showSmtpPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+            </div>
+
+            <label className="md:col-span-2 flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+              <input
+                type="checkbox"
+                checked={smtpSecure}
+                onChange={(e) => setSmtpSecure(e.target.checked)}
+              />
+              <span className="text-sm font-semibold text-[#0F41A6]">
+                Usar conexión segura SSL/TLS
+              </span>
+            </label>
+          </div>
+
+          <p className="text-xs text-slate-400 mt-3">
+            Para puerto 465 normalmente se activa SSL/TLS. Para puerto 587
+            normalmente se deja desactivado y usa STARTTLS.
+          </p>
+        </div>
+      )}
+      {activeTab === "branding" && (
+        <div className="pt-2">
+          <h4 className="text-lg font-bold text-[#0F41A6] mb-1">Branding</h4>
+
+          <p className="text-sm text-slate-500 mb-4">
+            Personaliza el logo principal y el favicon del sistema.
+          </p>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="border border-slate-200 rounded-2xl p-4 bg-slate-50">
+              <p className="text-sm font-semibold text-[#0F41A6] mb-3">
+                Logo principal
+              </p>
+
+              <div className="bg-white border border-slate-200 rounded-xl p-4 mb-3 flex items-center justify-center min-h-[120px]">
+                {logoUrl ? (
+                  <img
+                    src={logoUrl}
+                    alt="Logo del sistema"
+                    className="max-h-20 max-w-full object-contain"
+                  />
+                ) : (
+                  <p className="text-sm text-slate-400">Sin logo</p>
+                )}
+              </div>
+
+              <input
+                type="file"
+                accept=".png,.jpg,.jpeg,.webp,.svg"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    uploadBrandingFile(file, "logo");
+                  }
+                }}
+                className="block w-full text-sm text-slate-600 file:mr-4 file:rounded-lg file:border-0 file:bg-[#0540F2] file:px-4 file:py-2 file:text-white file:font-semibold hover:file:bg-[#0F41A6]"
               />
 
-              <button
-                type="button"
-                onClick={() => setShowSmtpPassword(!showSmtpPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0540F2]"
-              >
-                {showSmtpPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
-            </div>
-          </div>
-
-          <label className="md:col-span-2 flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-            <input
-              type="checkbox"
-              checked={smtpSecure}
-              onChange={(e) => setSmtpSecure(e.target.checked)}
-            />
-            <span className="text-sm font-semibold text-[#0F41A6]">
-              Usar conexión segura SSL/TLS
-            </span>
-          </label>
-        </div>
-
-        <p className="text-xs text-slate-400 mt-3">
-          Para puerto 465 normalmente se activa SSL/TLS. Para puerto 587
-          normalmente se deja desactivado y usa STARTTLS.
-        </p>
-      </div>
-      <div className="border-t border-slate-200 pt-6">
-        <h4 className="text-lg font-bold text-[#0F41A6] mb-1">Branding</h4>
-
-        <p className="text-sm text-slate-500 mb-4">
-          Personaliza el logo principal y el favicon del sistema.
-        </p>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="border border-slate-200 rounded-2xl p-4 bg-slate-50">
-            <p className="text-sm font-semibold text-[#0F41A6] mb-3">
-              Logo principal
-            </p>
-
-            <div className="bg-white border border-slate-200 rounded-xl p-4 mb-3 flex items-center justify-center min-h-[120px]">
-              {logoUrl ? (
-                <img
-                  src={logoUrl}
-                  alt="Logo del sistema"
-                  className="max-h-20 max-w-full object-contain"
-                />
-              ) : (
-                <p className="text-sm text-slate-400">Sin logo</p>
+              {uploadingLogo && (
+                <p className="text-xs text-slate-500 mt-2">Subiendo logo...</p>
               )}
             </div>
 
-            <input
-              type="file"
-              accept=".png,.jpg,.jpeg,.webp,.svg"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) {
-                  uploadBrandingFile(file, "logo");
-                }
-              }}
-              className="block w-full text-sm text-slate-600 file:mr-4 file:rounded-lg file:border-0 file:bg-[#0540F2] file:px-4 file:py-2 file:text-white file:font-semibold hover:file:bg-[#0F41A6]"
-            />
+            <div className="border border-slate-200 rounded-2xl p-4 bg-slate-50">
+              <p className="text-sm font-semibold text-[#0F41A6] mb-3">
+                Favicon
+              </p>
 
-            {uploadingLogo && (
-              <p className="text-xs text-slate-500 mt-2">Subiendo logo...</p>
-            )}
-          </div>
+              <div className="bg-white border border-slate-200 rounded-xl p-4 mb-3 flex items-center justify-center min-h-[120px]">
+                {faviconUrl ? (
+                  <img
+                    src={faviconUrl}
+                    alt="Favicon del sistema"
+                    className="h-12 w-12 object-contain"
+                  />
+                ) : (
+                  <p className="text-sm text-slate-400">Sin favicon</p>
+                )}
+              </div>
 
-          <div className="border border-slate-200 rounded-2xl p-4 bg-slate-50">
-            <p className="text-sm font-semibold text-[#0F41A6] mb-3">Favicon</p>
+              <input
+                type="file"
+                accept=".ico,.png,.jpg,.jpeg,.webp,.svg"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    uploadBrandingFile(file, "favicon");
+                  }
+                }}
+                className="block w-full text-sm text-slate-600 file:mr-4 file:rounded-lg file:border-0 file:bg-[#0540F2] file:px-4 file:py-2 file:text-white file:font-semibold hover:file:bg-[#0F41A6]"
+              />
 
-            <div className="bg-white border border-slate-200 rounded-xl p-4 mb-3 flex items-center justify-center min-h-[120px]">
-              {faviconUrl ? (
-                <img
-                  src={faviconUrl}
-                  alt="Favicon del sistema"
-                  className="h-12 w-12 object-contain"
-                />
-              ) : (
-                <p className="text-sm text-slate-400">Sin favicon</p>
+              {uploadingFavicon && (
+                <p className="text-xs text-slate-500 mt-2">
+                  Subiendo favicon...
+                </p>
               )}
             </div>
-
-            <input
-              type="file"
-              accept=".ico,.png,.jpg,.jpeg,.webp,.svg"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) {
-                  uploadBrandingFile(file, "favicon");
-                }
-              }}
-              className="block w-full text-sm text-slate-600 file:mr-4 file:rounded-lg file:border-0 file:bg-[#0540F2] file:px-4 file:py-2 file:text-white file:font-semibold hover:file:bg-[#0F41A6]"
-            />
-
-            {uploadingFavicon && (
-              <p className="text-xs text-slate-500 mt-2">Subiendo favicon...</p>
-            )}
           </div>
         </div>
-      </div>
+      )}
       <div className="flex justify-end pt-2">
         <button
           type="button"
