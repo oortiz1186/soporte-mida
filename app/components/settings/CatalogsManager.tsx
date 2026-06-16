@@ -69,9 +69,14 @@ const catalogs: CatalogConfig[] = [
 type Props = {
   showToast: (message: string, type?: "success" | "error" | "info") => void;
   hideHeader?: boolean;
+  onCatalogsUpdated?: () => void;
 };
 
-export default function CatalogsManager({ showToast, hideHeader }: Props) {
+export default function CatalogsManager({
+  showToast,
+  hideHeader,
+  onCatalogsUpdated,
+}: Props) {
   const [activeCatalog, setActiveCatalog] = useState<CatalogConfig>(
     catalogs[0],
   );
@@ -100,6 +105,7 @@ export default function CatalogsManager({ showToast, hideHeader }: Props) {
     phone: "",
     address: "",
     notes: "",
+    active: true,
   });
 
   const [newCompanyForm, setNewCompanyForm] = useState({
@@ -205,6 +211,7 @@ export default function CatalogsManager({ showToast, hideHeader }: Props) {
     setNewValue("");
     await loadItems(activeCatalog);
     showToast("Valor agregado correctamente.", "success");
+    onCatalogsUpdated?.();
   }
 
   async function addCompanyAdvanced() {
@@ -256,7 +263,8 @@ export default function CatalogsManager({ showToast, hideHeader }: Props) {
     });
 
     await loadItems(activeCatalog);
-    showToast("Empresa agregada correctamente.", "success");
+showToast("Empresa agregada correctamente.", "success");
+onCatalogsUpdated?.();
   }
 
   async function saveEdit(item: CatalogItem) {
@@ -281,6 +289,7 @@ export default function CatalogsManager({ showToast, hideHeader }: Props) {
     setEditingValue("");
     await loadItems(activeCatalog);
     showToast("Valor actualizado correctamente.", "success");
+    onCatalogsUpdated?.();
   }
 
   async function openCompanyDetail(company: CatalogItem) {
@@ -293,6 +302,7 @@ export default function CatalogsManager({ showToast, hideHeader }: Props) {
       phone: company.phone || "",
       address: company.address || "",
       notes: company.notes || "",
+      active: company.active !== false,
     });
     setLoadingContacts(true);
     setLoadingCompanyTickets(true);
@@ -350,6 +360,7 @@ export default function CatalogsManager({ showToast, hideHeader }: Props) {
         phone: companyForm.phone.trim() || null,
         address: companyForm.address.trim() || null,
         notes: companyForm.notes.trim() || null,
+        active: companyForm.active,
         updated_at: new Date().toISOString(),
       })
       .eq("id", selectedCompany.id);
@@ -361,19 +372,8 @@ export default function CatalogsManager({ showToast, hideHeader }: Props) {
 
     showToast("Empresa actualizada correctamente.", "success");
     await loadItems(activeCatalog);
-    setSelectedCompany((current) =>
-      current
-        ? {
-            ...current,
-            name: cleanName,
-            rfc: companyForm.rfc,
-            email: companyForm.email,
-            phone: companyForm.phone,
-            address: companyForm.address,
-            notes: companyForm.notes,
-          }
-        : current,
-    );
+setSelectedCompany(null);
+onCatalogsUpdated?.();
   }
 
   async function addCompanyContact() {
@@ -527,6 +527,7 @@ export default function CatalogsManager({ showToast, hideHeader }: Props) {
     showToast(
       item.active ? "Valor desactivado." : "Valor activado.",
       "success",
+      onCatalogsUpdated?.();
     );
   }
 
@@ -698,18 +699,14 @@ export default function CatalogsManager({ showToast, hideHeader }: Props) {
                     </>
                   ) : (
                     <>
-                      {activeCatalog.table === "ticket_companies" && (
-                        <button
-                          type="button"
-                          onClick={() => openCompanyDetail(item)}
-                          className="px-3 py-2 rounded-lg border border-blue-200 bg-blue-50 text-[#0540F2] text-sm font-semibold hover:bg-blue-100"
-                        >
-                          Detalle
-                        </button>
-                      )}
                       <button
                         type="button"
                         onClick={() => {
+                          if (activeCatalog.table === "ticket_companies") {
+                            openCompanyDetail(item);
+                            return;
+                          }
+
                           setEditingId(item.id);
                           setEditingValue(item.name);
                         }}
@@ -718,17 +715,19 @@ export default function CatalogsManager({ showToast, hideHeader }: Props) {
                         Editar
                       </button>
 
-                      <button
-                        type="button"
-                        onClick={() => toggleActive(item)}
-                        className={`px-3 py-2 rounded-lg text-sm font-semibold ${
-                          item.active
-                            ? "bg-red-50 text-red-600"
-                            : "bg-green-50 text-green-600"
-                        }`}
-                      >
-                        {item.active ? "Desactivar" : "Activar"}
-                      </button>
+                      {activeCatalog.table !== "ticket_companies" && (
+                        <button
+                          type="button"
+                          onClick={() => toggleActive(item)}
+                          className={`px-3 py-2 rounded-lg text-sm font-semibold ${
+                            item.active
+                              ? "bg-red-50 text-red-600"
+                              : "bg-green-50 text-green-600"
+                          }`}
+                        >
+                          {item.active ? "Desactivar" : "Activar"}
+                        </button>
+                      )}
                     </>
                   )}
                 </div>
@@ -1120,6 +1119,32 @@ export default function CatalogsManager({ showToast, hideHeader }: Props) {
                         className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
                       />
                     </div>
+                  </div>
+
+                  <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                    <label className="flex items-start gap-3 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={companyForm.active}
+                        onChange={(e) =>
+                          setCompanyForm((current) => ({
+                            ...current,
+                            active: e.target.checked,
+                          }))
+                        }
+                        className="mt-1 h-4 w-4 accent-[#0540F2]"
+                      />
+
+                      <div>
+                        <p className="text-sm font-semibold text-slate-700">
+                          Empresa activa
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          Si desmarcas esta opción, la empresa quedará inactiva
+                          y no aparecerá al crear nuevos tickets.
+                        </p>
+                      </div>
+                    </label>
                   </div>
 
                   <div className="mt-4 flex justify-end">

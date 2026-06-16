@@ -27,16 +27,41 @@ import Toast from "./components/Toast";
 import ConfirmDialog from "./components/ConfirmDialog";
 import AdvisorsManager from "./components/AdvisorsManager";
 
+type Ticket = {
+  id: string;
+  ticket_number?: string | null;
+  company_name?: string | null;
+  client_name?: string | null;
+  contact_person?: string | null;
+  system_contpaqi?: string | null;
+  subject?: string | null;
+  status_id?: number | null;
+  priority?: string | null;
+  user_id?: string | null;
+  assigned_by?: string | null;
+  created_at?: string | null;
+};
+
+type Advisor = {
+  id: string;
+  user_id?: string | null;
+  name: string;
+  email?: string | null;
+  role?: string | null;
+  active?: boolean | null;
+};
+
 export default function HomePage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("todos");
+  const [catalogRefreshKey, setCatalogRefreshKey] = useState(0);
   const [showAdvisorModal, setShowAdvisorModal] = useState(false);
   const [priorityFilter, setPriorityFilter] = useState("todas");
-  const [advisorsList, setAdvisorsList] = useState<any[]>([]);
+  const [advisorsList, setAdvisorsList] = useState<Advisor[]>([]);
   const [loading, setLoading] = useState(true);
-  const [advisor, setAdvisor] = useState<any>(null);
-  const [selectedAdvisor, setSelectedAdvisor] = useState<any | null>(null);
-  const [tickets, setTickets] = useState<any[]>([]);
+  const [advisor, setAdvisor] = useState<Advisor | null>(null);
+  const [selectedAdvisor, setSelectedAdvisor] = useState<Advisor | null>(null);
+  const [tickets, setTickets] = useState<Ticket[]>([]);
   const [abiertos, setAbiertos] = useState(0);
   const [enProceso, setEnProceso] = useState(0);
   const [cerrados, setCerrados] = useState(0);
@@ -45,7 +70,7 @@ export default function HomePage() {
   const [sinAsesor, setSinAsesor] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const ticketsPerPage = 10;
-  const [selectedTicket, setSelectedTicket] = useState<any>(null);
+  const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
   const [ticketView, setTicketView] = useState("todos");
   const [advisorFilter, setAdvisorFilter] = useState("todos");
   const [totalTickets, setTotalTickets] = useState(0);
@@ -72,7 +97,9 @@ export default function HomePage() {
     variant: "danger" | "primary";
     onConfirm: () => void;
   } | null>(null);
-  const [recentActivities, setRecentActivities] = useState<any[]>([]);
+  const [recentActivities, setRecentActivities] = useState<RecentActivity[]>(
+    [],
+  );
   const [advisorStats, setAdvisorStats] = useState<
     { name: string; total: number }[]
   >([]);
@@ -193,7 +220,7 @@ export default function HomePage() {
     setAdvisorsList(data || []);
   }
 
-  function toggleAdvisorActive(advisor: any) {
+  function toggleAdvisorActive(advisor: Advisor) {
     const nuevoEstado = advisor.active === false ? true : false;
 
     setConfirmDialog({
@@ -226,7 +253,7 @@ export default function HomePage() {
     });
   }
 
-  async function updateAdvisor(advisor: any) {
+  async function updateAdvisor(advisor: Advisor) {
     const response = await fetch("/api/advisors/update", {
       method: "POST",
       headers: {
@@ -255,7 +282,7 @@ export default function HomePage() {
     showToast("Asesor actualizado correctamente.", "success");
   }
 
-  function resetAdvisorPassword(advisorToReset: any) {
+  function resetAdvisorPassword(advisorToReset: Advisor) {
     setConfirmDialog({
       title: "Resetear contraseña",
       message: `¿Deseas resetear la contraseña de ${advisorToReset.name}? La contraseña anterior dejará de funcionar.`,
@@ -308,10 +335,6 @@ export default function HomePage() {
 
     setRecentActivities(data || []);
   }
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchTerm, statusFilter, priorityFilter, ticketView, advisorFilter]);
 
   useEffect(() => {
     async function validarSesion() {
@@ -477,7 +500,9 @@ export default function HomePage() {
                 }}
               />
               <TicketTimeStats tickets={tickets} userRole={advisor?.role} />
-              {advisor?.role === "admin" && <FinancialStats tickets={tickets} />}
+              {advisor?.role === "admin" && (
+                <FinancialStats tickets={tickets} />
+              )}
 
               <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
                 <div className="xl:col-span-2">
@@ -567,6 +592,7 @@ export default function HomePage() {
 
                     <div className="p-6">
                       <NewTicketForm
+                        key={catalogRefreshKey}
                         onClose={() => setShowForm(false)}
                         onCreated={async () => {
                           await cargarTickets();
@@ -657,7 +683,14 @@ export default function HomePage() {
           )}
 
           {activeSection === "catalogos" && (
-            <CatalogsManager showToast={showToast} />
+            <CatalogsManager
+              showToast={showToast}
+              hideHeader
+              onCatalogsUpdated={() => {
+                setCatalogRefreshKey((current) => current + 1);
+                cargarTickets(advisor);
+              }}
+            />
           )}
 
           {activeSection === "sistema" && (

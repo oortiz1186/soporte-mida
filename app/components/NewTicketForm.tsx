@@ -272,6 +272,9 @@ export default function NewTicketForm({
 
     setSelectedContactId("");
     setCompanyContacts([]);
+    setContactPerson("");
+    setClientEmail("");
+    setClientPhone("");
 
     if (!selectedCompany) return;
 
@@ -291,7 +294,18 @@ export default function NewTicketForm({
       return;
     }
 
-    setCompanyContacts(data || []);
+    const contacts = data || [];
+
+    setCompanyContacts(contacts);
+
+    if (contacts.length > 0) {
+      const firstContact = contacts[0];
+
+      setSelectedContactId(firstContact.id);
+      setContactPerson(firstContact.full_name || "");
+      setClientEmail(firstContact.email || "");
+      setClientPhone(firstContact.phone || "");
+    }
   }
 
   function addOrReplaceOption(
@@ -456,7 +470,7 @@ export default function NewTicketForm({
                   }}
                   className={inputClass}
                 >
-                  <option value="">Selecciona un contacto</option>
+                  <option value="">Sin contacto seleccionado</option>
 
                   {companyContacts.map((contact) => (
                     <option key={contact.id} value={contact.id}>
@@ -472,7 +486,6 @@ export default function NewTicketForm({
                 </p>
               </div>
             )}
-          
 
             <div>
               <label className={labelClass}>Teléfono</label>
@@ -493,52 +506,23 @@ export default function NewTicketForm({
               />
             </div>
 
-            <div className="relative z-20">
+            <div>
               <label className={labelClass}>Medio de contacto</label>
 
-              <input
+              <select
                 className={inputClass}
                 value={contactChannel}
-                onFocus={() => setOpenCatalog("channel")}
-                onChange={(e) => {
-                  setContactChannel(e.target.value);
-                  setOpenCatalog("channel");
-                }}
-                placeholder="Busca un medio de contacto"
+                onChange={(e) => setContactChannel(e.target.value)}
                 disabled={loadingCatalogs}
-              />
+              >
+                <option value="">Selecciona un medio de contacto</option>
 
-              {openCatalog === "channel" &&
-                getCatalogMatches(contactChannels, contactChannel).length >
-                  0 && (
-                  <div className="absolute left-0 right-0 top-full z-[9999] mt-2 max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-2xl">
-                    {getCatalogMatches(contactChannels, contactChannel).map(
-                      (channel) => (
-                        <button
-                          key={channel.id}
-                          type="button"
-                          onClick={() => {
-                            setContactChannel(channel.name);
-                            setOpenCatalog(null);
-                          }}
-                          className="block w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-blue-50"
-                        >
-                          {channel.name}
-                        </button>
-                      ),
-                    )}
-                  </div>
-                )}
-
-              {openCatalog === "channel" &&
-                contactChannel.trim().length >= 3 &&
-                getCatalogMatches(contactChannels, contactChannel).length ===
-                  0 && (
-                  <p className="mt-2 text-xs text-slate-400">
-                    No se encontró el medio. Agrégalo desde Configuración &gt;
-                    Catálogos.
-                  </p>
-                )}
+                {contactChannels.map((channel) => (
+                  <option key={channel.id} value={channel.name}>
+                    {channel.name}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
         </section>
