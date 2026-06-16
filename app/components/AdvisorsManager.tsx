@@ -1,12 +1,7 @@
-"use client";
 
-type Advisor = {
-  id: string;
-  name: string;
-  email?: string | null;
-  role?: string | null;
-  active?: boolean | null;
-};
+"use client";
+import type { Advisor } from "../types/advisor";
+
 
 type AdvisorsManagerProps = {
   advisors: Advisor[];

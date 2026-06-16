@@ -527,8 +527,8 @@ onCatalogsUpdated?.();
     showToast(
       item.active ? "Valor desactivado." : "Valor activado.",
       "success",
-      onCatalogsUpdated?.();
     );
+    onCatalogsUpdated?.();
   }
 
   function getParentCompanyName(parentId?: string | null) {

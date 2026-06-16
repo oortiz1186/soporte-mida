@@ -9,6 +9,7 @@ import { useIdleLogout } from "./hooks/useIdleLogout";
 import DashboardCards from "./components/DashboardCards";
 import TicketsTable from "./components/TicketsTable";
 import TicketTimeStats from "./components/TicketTimeStats";
+import type { Advisor } from "./types/advisor";
 import FinancialStats from "./components/FinancialStats";
 import TicketsFilters from "./components/TicketsFilters";
 import NewTicketForm from "./components/NewTicketForm";
@@ -42,20 +43,22 @@ type Ticket = {
   created_at?: string | null;
 };
 
-type Advisor = {
-  id: string;
-  user_id?: string | null;
-  name: string;
-  email?: string | null;
-  role?: string | null;
-  active?: boolean | null;
+type Activity = {
+  id: number;
+  activity_type: string;
+  description?: string | null;
+  advisor_name?: string | null;
+  created_at?: string | null;
+  ticket_number?: string | null;
 };
 
 export default function HomePage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("todos");
   const [catalogRefreshKey, setCatalogRefreshKey] = useState(0);
+  const [settingsRefreshKey, setSettingsRefreshKey] = useState(0);
   const [showAdvisorModal, setShowAdvisorModal] = useState(false);
+  const [recentActivities, setRecentActivities] = useState<Activity[]>([]);
   const [priorityFilter, setPriorityFilter] = useState("todas");
   const [advisorsList, setAdvisorsList] = useState<Advisor[]>([]);
   const [loading, setLoading] = useState(true);
@@ -97,9 +100,6 @@ export default function HomePage() {
     variant: "danger" | "primary";
     onConfirm: () => void;
   } | null>(null);
-  const [recentActivities, setRecentActivities] = useState<RecentActivity[]>(
-    [],
-  );
   const [advisorStats, setAdvisorStats] = useState<
     { name: string; total: number }[]
   >([]);
@@ -314,7 +314,7 @@ export default function HomePage() {
 
         setCredentialsModal({
           name: advisorToReset.name,
-          email: advisorToReset.email,
+          email: advisorToReset.email ?? "",
           tempPassword: result.tempPassword,
         });
       },
@@ -465,7 +465,7 @@ export default function HomePage() {
     <DashboardLayout
       activeSection={activeSection}
       onSectionChange={setActiveSection}
-      userRole={advisor?.role}
+      userRole={advisor?.role ?? undefined}
       advisorName={advisor?.name}
       onLogout={cerrarSesion}
     >
@@ -499,7 +499,10 @@ export default function HomePage() {
                   setAdvisorFilter("todos");
                 }}
               />
-              <TicketTimeStats tickets={tickets} userRole={advisor?.role} />
+              <TicketTimeStats
+                tickets={tickets}
+                userRole={advisor?.role ?? undefined}
+              />
               {advisor?.role === "admin" && (
                 <FinancialStats tickets={tickets} />
               )}
@@ -599,10 +602,10 @@ export default function HomePage() {
                           setShowForm(false);
                         }}
                         advisorName={advisor?.name}
-                        advisorUserId={advisor?.user_id}
+                        advisorUserId={advisor?.user_id ?? undefined}
                         showToast={showToast}
-                        advisorEmail={advisor?.email}
-                        advisorRole={advisor?.role}
+                        advisorEmail={advisor?.email ?? undefined}
+                        advisorRole={advisor?.role ?? undefined}
                         advisorsList={advisorsList}
                       />
                     </div>
@@ -622,7 +625,7 @@ export default function HomePage() {
                 priorityFilter={priorityFilter}
                 setPriorityFilter={setPriorityFilter}
                 advisorsList={advisorsList}
-                advisorRole={advisor?.role}
+                advisorRole={advisor?.role ?? undefined}
                 ticketsCount={tickets.length}
                 filteredTicketsCount={filteredTickets.length}
                 filteredTickets={filteredTickets}
@@ -631,7 +634,7 @@ export default function HomePage() {
               <TicketsTable
                 tickets={paginatedTickets}
                 onSelectTicket={(ticket) => setSelectedTicket(ticket)}
-                userRole={advisor?.role}
+                userRole={advisor?.role ?? undefined}
               />
               {totalPages > 1 && (
                 <div className="bg-white rounded-xl shadow p-4 border border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-3">
@@ -678,7 +681,7 @@ export default function HomePage() {
               onNewAdvisor={() => setShowAdvisorModal(true)}
               onEditAdvisor={(advisor) => setSelectedAdvisor(advisor)}
               onResetPassword={resetAdvisorPassword}
-              userRole={advisor?.role}
+              userRole={advisor?.role ?? undefined}
             />
           )}
 
@@ -688,6 +691,7 @@ export default function HomePage() {
               hideHeader
               onCatalogsUpdated={() => {
                 setCatalogRefreshKey((current) => current + 1);
+                setSettingsRefreshKey((current) => current + 1);
                 cargarTickets(advisor);
               }}
             />
@@ -695,6 +699,7 @@ export default function HomePage() {
 
           {activeSection === "sistema" && (
             <SystemSettings
+              key={settingsRefreshKey}
               showToast={showToast}
               onSessionTimeoutChange={setSessionTimeoutHours}
             />
@@ -743,9 +748,9 @@ export default function HomePage() {
             <TicketDetailModal
               ticket={selectedTicket}
               advisorName={advisor?.name}
-              advisorUserId={advisor?.user_id}
-              advisorEmail={advisor?.email}
-              advisorRole={advisor?.role}
+              advisorUserId={advisor?.user_id ?? undefined}
+              advisorEmail={advisor?.email ?? undefined}
+              advisorRole={advisor?.role ?? undefined}
               advisorsList={advisorsList}
               onClose={() => setSelectedTicket(null)}
               onUpdated={async () => {
