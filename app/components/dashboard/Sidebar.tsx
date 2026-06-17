@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { infoEmpresa } from "../config/empresa";
-import { supabase } from "../../lib/supabase";
 
 type SidebarProps = {
   activeSection: string;
@@ -12,6 +11,10 @@ type SidebarProps = {
   userRole?: string;
   advisorName?: string;
   onLogout: () => void;
+  systemName?: string;
+  companyName?: string;
+  logoUrl?: string;
+  onChangePassword: () => void;
 };
 
 const menuItems = [
@@ -39,35 +42,19 @@ export default function Sidebar({
   userRole,
   advisorName,
   onLogout,
+  systemName,
+  companyName,
+  logoUrl,
+  onChangePassword,
 }: SidebarProps) {
-  const [logoUrl, setLogoUrl] = useState(infoEmpresa.logoSvg);
-  const [systemName, setSystemName] = useState(
-    infoEmpresa.nombreSistemaSoporte,
-  );
   const [openMenu, setOpenMenu] = useState<string | null>(
     activeSection === "catalogos" || activeSection === "sistema"
       ? "configuracion"
       : null,
   );
-  useEffect(() => {
-    async function loadBranding() {
-      const { data } = await supabase
-        .from("system_settings")
-        .select("logo_url, system_name")
-        .limit(1)
-        .maybeSingle();
-
-      if (data?.logo_url) {
-        setLogoUrl(data.logo_url);
-      }
-
-      if (data?.system_name) {
-        setSystemName(data.system_name);
-      }
-    }
-
-    loadBranding();
-  }, []);
+  const finalLogoUrl = logoUrl || infoEmpresa.logoSvg;
+  const finalSystemName = systemName || infoEmpresa.nombreSistemaSoporte;
+  const finalCompanyName = companyName || infoEmpresa.legal;
   const visibleMenuItems = menuItems.filter(
     (item) => !item.adminOnly || userRole === "admin",
   );
@@ -95,14 +82,16 @@ export default function Sidebar({
         <div className="p-5 border-b">
           <div className="flex justify-center mb-4">
             <img
-              src={logoUrl}
-              alt={infoEmpresa.legal}
+              src={finalLogoUrl}
+              alt={finalCompanyName}
               className="h-12 w-auto max-w-[160px]"
             />
           </div>
 
           <div className="text-center">
-            <h1 className="text-lg font-bold text-[#0F41A6]">{systemName}</h1>
+            <h1 className="text-lg font-bold text-[#0F41A6]">
+              {finalSystemName}
+            </h1>
 
             <p className="text-sm text-gray-500">Panel administrativo</p>
           </div>
@@ -120,6 +109,13 @@ export default function Sidebar({
               className="mt-3 w-full bg-[#0540F2] hover:bg-[#0F41A6] text-white px-3 py-2 rounded-lg text-sm font-semibold transition"
             >
               Cerrar sesión
+            </button>
+            <button
+              type="button"
+              onClick={onChangePassword}
+              className="mt-2 w-full border border-[#0540F2] text-[#0540F2] px-3 py-2 rounded-lg text-sm font-semibold hover:bg-blue-50 transition"
+            >
+              Cambiar contraseña
             </button>
           </div>
         </div>

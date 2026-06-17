@@ -6,6 +6,7 @@ import SystemSettings from "../app/components/settings/SystemSettings";
 import { supabase } from "./lib/supabase";
 import Navbar from "./components/Navbar";
 import { useIdleLogout } from "./hooks/useIdleLogout";
+import ChangePasswordModal from "./components/ChangePasswordModal";
 import DashboardCards from "./components/DashboardCards";
 import TicketsTable from "./components/TicketsTable";
 import TicketTimeStats from "./components/TicketTimeStats";
@@ -62,6 +63,13 @@ export default function HomePage() {
   const [priorityFilter, setPriorityFilter] = useState("todas");
   const [advisorsList, setAdvisorsList] = useState<Advisor[]>([]);
   const [loading, setLoading] = useState(true);
+  const [showChangePasswordModal, setShowChangePasswordModal] = useState(false);
+  const [systemIdentity, setSystemIdentity] = useState({
+    systemName: "Soporte MIDA",
+    companyName: "",
+    logoUrl: "/logo-mida.svg",
+    faviconUrl: "/favicon.ico",
+  });
   const [advisor, setAdvisor] = useState<Advisor | null>(null);
   const [selectedAdvisor, setSelectedAdvisor] = useState<Advisor | null>(null);
   const [tickets, setTickets] = useState<Ticket[]>([]);
@@ -127,6 +135,26 @@ export default function HomePage() {
     if (data?.session_timeout_hours) {
       setSessionTimeoutHours(Number(data.session_timeout_hours));
     }
+  }
+
+  async function cargarIdentidadSistema() {
+    const { data, error } = await supabase
+      .from("system_settings")
+      .select("system_name, company_name, logo_url, favicon_url")
+      .limit(1)
+      .maybeSingle();
+
+    if (error) {
+      console.error(error.message);
+      return;
+    }
+
+    setSystemIdentity({
+      systemName: data?.system_name || "Soporte MIDA",
+      companyName: data?.company_name || "",
+      logoUrl: data?.logo_url || "/logo-mida.svg",
+      faviconUrl: data?.favicon_url || "/favicon.ico",
+    });
   }
 
   async function cargarTickets(currentAdvisor = advisor) {
@@ -362,6 +390,7 @@ export default function HomePage() {
 
       setAdvisor(data);
       await cargarConfiguracionSistema();
+      await cargarIdentidadSistema();
       await cargarTickets(data);
       await cargarActividadReciente();
       await cargarAsesores();
@@ -468,6 +497,10 @@ export default function HomePage() {
       userRole={advisor?.role ?? undefined}
       advisorName={advisor?.name}
       onLogout={cerrarSesion}
+      systemName={systemIdentity.systemName}
+      onChangePassword={() => setShowChangePasswordModal(true)}
+      companyName={systemIdentity.companyName}
+      logoUrl={systemIdentity.logoUrl}
     >
       <div className="text-[#0F41A6]">
         <div className="max-w-7xl mx-auto space-y-6">
@@ -702,6 +735,10 @@ export default function HomePage() {
               key={settingsRefreshKey}
               showToast={showToast}
               onSessionTimeoutChange={setSessionTimeoutHours}
+              onSettingsUpdated={async () => {
+                await cargarIdentidadSistema();
+                setSettingsRefreshKey((current) => current + 1);
+              }}
             />
           )}
 
@@ -756,6 +793,12 @@ export default function HomePage() {
               onUpdated={async () => {
                 await cargarTickets();
               }}
+              showToast={showToast}
+            />
+          )}
+          {showChangePasswordModal && (
+            <ChangePasswordModal
+              onClose={() => setShowChangePasswordModal(false)}
               showToast={showToast}
             />
           )}

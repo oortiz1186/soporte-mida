@@ -11,6 +11,10 @@ type DashboardLayoutProps = {
   userRole?: string;
   advisorName?: string;
   onLogout: () => void;
+  systemName?: string;
+  companyName?: string;
+  logoUrl?: string;
+  onChangePassword: () => void;
 };
 
 export default function DashboardLayout({
@@ -20,6 +24,10 @@ export default function DashboardLayout({
   userRole,
   advisorName,
   onLogout,
+  systemName,
+  companyName,
+  logoUrl,
+  onChangePassword,
 }: DashboardLayoutProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
@@ -38,12 +46,19 @@ export default function DashboardLayout({
         userRole={userRole}
         advisorName={advisorName}
         onLogout={onLogout}
+        systemName={systemName}
+        companyName={companyName}
+        logoUrl={logoUrl}
+        onChangePassword={onChangePassword}
       />
 
       <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
         <Topbar
           activeSection={activeSection}
           onMenuClick={() => setIsSidebarOpen(true)}
+          systemName={systemName}
+          companyName={companyName}
+          logoUrl={logoUrl}
         />
 
         <main className="flex-1 overflow-y-auto p-4 md:p-6">{children}</main>

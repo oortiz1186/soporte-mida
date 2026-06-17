@@ -20,6 +20,16 @@ type Props = {
     active?: boolean | null;
   }[];
 };
+type CompanyContact = {
+  id: string;
+  full_name: string;
+  email?: string | null;
+  phone?: string | null;
+  birthday?: string | null;
+  position?: string | null;
+  rfc?: string | null;
+  active?: boolean | null;
+};
 
 type CatalogOption = {
   id: string;
@@ -194,7 +204,7 @@ export default function NewTicketForm({
               (company) =>
                 company.name.toLowerCase() === companyName.trim().toLowerCase(),
             )?.id || null,
-          company_contact_id: selectedContactId || null,
+          contact_id: selectedContactId || null,
           company_name: companyName.trim(),
           client_name: contactPerson.trim(),
           client_phone: clientPhone.trim() || null,
@@ -280,21 +290,41 @@ export default function NewTicketForm({
 
     setLoadingCompanyContacts(true);
 
-    const { data, error } = await supabase
-      .from("company_contacts")
-      .select("*")
+    const { data: relations, error: relationsError } = await supabase
+      .from("contact_companies")
+      .select("contact_id, is_primary")
       .eq("company_id", selectedCompany.id)
+      .eq("active", true);
+
+    if (relationsError) {
+      setLoadingCompanyContacts(false);
+      showToast("No se pudieron cargar las relaciones de contactos.", "error");
+      return;
+    }
+
+    const contactIds =
+      relations?.map((item) => item.contact_id).filter(Boolean) || [];
+
+    if (contactIds.length === 0) {
+      setLoadingCompanyContacts(false);
+      return;
+    }
+
+    const { data: contactsData, error: contactsError } = await supabase
+      .from("contacts")
+      .select("id, full_name, email, phone, birthday, position, rfc, active")
+      .in("id", contactIds)
       .eq("active", true)
       .order("full_name", { ascending: true });
 
     setLoadingCompanyContacts(false);
 
-    if (error) {
+    if (contactsError) {
       showToast("No se pudieron cargar los contactos de la empresa.", "error");
       return;
     }
 
-    const contacts = data || [];
+    const contacts = contactsData || [];
 
     setCompanyContacts(contacts);
 
@@ -346,17 +376,6 @@ export default function NewTicketForm({
 
     return matches.length === 0 && !existsExact(options, cleanValue);
   }
-  type CompanyContact = {
-    id: string;
-    company_id: string;
-    full_name: string;
-    email?: string | null;
-    phone?: string | null;
-    birthday?: string | null;
-    position?: string | null;
-    rfc?: string | null;
-    active?: boolean | null;
-  };
 
   function existsExact(options: CatalogOption[], value: string) {
     const cleanValue = value.trim().toLowerCase();

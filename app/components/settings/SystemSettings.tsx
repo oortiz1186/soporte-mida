@@ -7,11 +7,13 @@ import { Eye, EyeOff, MailCheck } from "lucide-react";
 type Props = {
   showToast: (message: string, type?: "success" | "error" | "info") => void;
   onSessionTimeoutChange?: (hours: number) => void;
+  onSettingsUpdated?: () => void;
 };
 
 export default function SystemSettings({
   showToast,
   onSessionTimeoutChange,
+  onSettingsUpdated,
 }: Props) {
   const [settingId, setSettingId] = useState<string | null>(null);
   const [sessionTimeoutHours, setSessionTimeoutHours] = useState("8");
@@ -196,6 +198,8 @@ export default function SystemSettings({
     }
 
     onSessionTimeoutChange?.(timeout);
+    await loadSettings();
+    onSettingsUpdated?.();
     showToast("Configuración guardada correctamente.", "success");
   }
 

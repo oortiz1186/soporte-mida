@@ -4,6 +4,9 @@ import { infoEmpresa } from "../config/empresa";
 type TopbarProps = {
   activeSection: string;
   onMenuClick: () => void;
+  systemName?: string;
+  companyName?: string;
+  logoUrl?: string;
 };
 
 const sectionTitles: Record<string, string> = {
@@ -15,7 +18,13 @@ const sectionTitles: Record<string, string> = {
   configuracion: "Configuración",
 };
 
-export default function Topbar({ activeSection, onMenuClick }: TopbarProps) {
+export default function Topbar({
+  activeSection,
+  onMenuClick,
+  systemName,
+  companyName,
+  logoUrl,
+}: TopbarProps) {
   return (
     <header className="sticky top-0 z-40 h-16 bg-white border-b border-gray-200 flex items-center justify-between px-4 md:px-6">
       <div className="flex items-center gap-3">
