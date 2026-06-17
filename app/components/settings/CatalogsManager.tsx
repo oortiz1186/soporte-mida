@@ -32,6 +32,14 @@ type CompanyContact = {
   is_primary?: boolean;
 };
 
+type ContactCompanyRelation = {
+  relation_id: string;
+  company_id: string;
+  company_name: string;
+  is_primary?: boolean;
+  active?: boolean;
+};
+
 type CompanyTicket = {
   id: string;
   ticket_number?: string | null;
@@ -52,6 +60,16 @@ type CatalogConfig = {
     | "ticket_contact_channels"
     | "contacts";
   placeholder: string;
+};
+type Contact = {
+  id: string;
+  full_name: string;
+  email?: string | null;
+  phone?: string | null;
+  birthday?: string | null;
+  position?: string | null;
+  rfc?: string | null;
+  active: boolean;
 };
 
 const catalogs: CatalogConfig[] = [
@@ -100,6 +118,9 @@ export default function CatalogsManager({
   const [items, setItems] = useState<CatalogItem[]>([]);
   const [newValue, setNewValue] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [contactCompanyId, setContactCompanyId] = useState("");
+  const [contactCompanySearch, setContactCompanySearch] = useState("");
+  const [contactIsPrimary, setContactIsPrimary] = useState(false);
   const [editingValue, setEditingValue] = useState("");
   const [loading, setLoading] = useState(false);
   const [showNewCompanyModal, setShowNewCompanyModal] = useState(false);
@@ -107,15 +128,45 @@ export default function CatalogsManager({
     null,
   );
   const [companyContacts, setCompanyContacts] = useState<CompanyContact[]>([]);
+  const [catalogSearch, setCatalogSearch] = useState("");
+  const [currentCatalogPage, setCurrentCatalogPage] = useState(1);
+  const itemsPerPage = 50;
+  const [totalItems, setTotalItems] = useState(0);
   const [loadingContacts, setLoadingContacts] = useState(false);
+  const [contactCompanies, setContactCompanies] = useState<
+    ContactCompanyRelation[]
+  >([]);
+  const [loadingContactCompanies, setLoadingContactCompanies] = useState(false);
+  const [companySearchForContact, setCompanySearchForContact] = useState("");
+  const [companyResultsForContact, setCompanyResultsForContact] = useState<
+    CatalogItem[]
+  >([]);
+  const [selectedCompanyForContact, setSelectedCompanyForContact] =
+    useState<CatalogItem | null>(null);
   const [allContacts, setAllContacts] = useState<CompanyContact[]>([]);
   const [selectedExistingContactId, setSelectedExistingContactId] =
     useState("");
   const [companyTickets, setCompanyTickets] = useState<CompanyTicket[]>([]);
   const [loadingCompanyTickets, setLoadingCompanyTickets] = useState(false);
+  const [contacts, setContacts] = useState<Contact[]>([]);
+  const [showContactModal, setShowContactModal] = useState(false);
+  const [editingContact, setEditingContact] = useState<Contact | null>(null);
+
+  const [contactCatalogForm, setContactCatalogForm] = useState({
+    full_name: "",
+    email: "",
+    phone: "",
+    birthday: "",
+    position: "",
+    rfc: "",
+    active: true,
+  });
   const [companyModalTab, setCompanyModalTab] = useState<
     "datos" | "contactos" | "tickets"
   >("datos");
+  const [companiesForContact, setCompaniesForContact] = useState<CatalogItem[]>(
+    [],
+  );
 
   const [companyForm, setCompanyForm] = useState({
     name: "",
@@ -158,19 +209,37 @@ export default function CatalogsManager({
   });
 
   useEffect(() => {
-    loadItems(activeCatalog);
-  }, [activeCatalog]);
+    const timer = setTimeout(() => {
+      loadItems(activeCatalog);
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [activeCatalog, catalogSearch, currentCatalogPage]);
 
   async function loadItems(catalog: CatalogConfig) {
     setLoading(true);
 
+    const cleanSearch = catalogSearch.trim();
+    const from = (currentCatalogPage - 1) * itemsPerPage;
+    const to = from + itemsPerPage - 1;
+
     if (catalog.table === "ticket_companies") {
-      const { data, error } = await supabase
+      let query = supabase
         .from("ticket_companies")
         .select(
           "id, name, active, rfc, email, phone, parent_company_id, address, notes",
-        )
-        .order("name", { ascending: true });
+          { count: "exact" },
+        );
+
+      if (cleanSearch) {
+        query = query.or(
+          `name.ilike.%${cleanSearch}%,rfc.ilike.%${cleanSearch}%,email.ilike.%${cleanSearch}%,phone.ilike.%${cleanSearch}%`,
+        );
+      }
+
+      const { data, error, count } = await query
+        .order("name", { ascending: true })
+        .range(from, to);
 
       setLoading(false);
 
@@ -179,14 +248,29 @@ export default function CatalogsManager({
         return;
       }
 
+      setTotalItems(count || 0);
       setItems((data || []) as CatalogItem[]);
       return;
     }
     if (catalog.table === "contacts") {
-      const { data, error } = await supabase
+      let query = supabase
         .from("contacts")
-        .select("id, full_name, email, phone, birthday, position, rfc, active")
-        .order("full_name", { ascending: true });
+        .select(
+          "id, full_name, email, phone, birthday, position, rfc, active",
+          {
+            count: "exact",
+          },
+        );
+
+      if (cleanSearch) {
+        query = query.or(
+          `full_name.ilike.%${cleanSearch}%,email.ilike.%${cleanSearch}%,phone.ilike.%${cleanSearch}%,rfc.ilike.%${cleanSearch}%,position.ilike.%${cleanSearch}%`,
+        );
+      }
+
+      const { data, error, count } = await query
+        .order("full_name", { ascending: true })
+        .range(from, to);
 
       setLoading(false);
 
@@ -194,6 +278,8 @@ export default function CatalogsManager({
         showToast("No se pudo cargar el catálogo de contactos.", "error");
         return;
       }
+
+      setTotalItems(count || 0);
 
       setItems(
         (data || []).map((contact) => ({
@@ -252,6 +338,132 @@ export default function CatalogsManager({
     setNewValue("");
     await loadItems(activeCatalog);
     showToast("Valor agregado correctamente.", "success");
+    onCatalogsUpdated?.();
+  }
+
+  async function loadCompaniesForContact() {
+    const { data, error } = await supabase
+      .from("ticket_companies")
+      .select("id, name, active")
+      .eq("active", true)
+      .order("name", { ascending: true });
+
+    if (error) {
+      showToast("No se pudieron cargar las empresas.", "error");
+      return;
+    }
+
+    setCompaniesForContact((data || []) as CatalogItem[]);
+  }
+
+  async function saveContactCatalog() {
+    const cleanName = contactCatalogForm.full_name.trim();
+
+    if (!cleanName) {
+      showToast("El nombre del contacto es obligatorio.", "error");
+      return;
+    }
+
+    const payload = {
+      full_name: cleanName,
+      email: contactCatalogForm.email.trim() || null,
+      phone: contactCatalogForm.phone.trim() || null,
+      birthday: contactCatalogForm.birthday || null,
+      position: contactCatalogForm.position.trim() || null,
+      rfc: contactCatalogForm.rfc.trim() || null,
+      active: contactCatalogForm.active,
+      updated_at: new Date().toISOString(),
+    };
+
+    let contactId = editingContact?.id || "";
+
+    if (editingContact) {
+      const { error } = await supabase
+        .from("contacts")
+        .update(payload)
+        .eq("id", editingContact.id);
+
+      if (error) {
+        showToast(error.message, "error");
+        return;
+      }
+    } else {
+      const { data, error } = await supabase
+        .from("contacts")
+        .insert(payload)
+        .select("id")
+        .single();
+
+      if (error || !data) {
+        showToast(error?.message || "No se pudo crear el contacto.", "error");
+        return;
+      }
+
+      contactId = data.id;
+    }
+
+    if (!editingContact && contactCompanyId) {
+      if (contactIsPrimary) {
+        const { error: resetPrimaryError } = await supabase
+          .from("contact_companies")
+          .update({ is_primary: false })
+          .eq("company_id", contactCompanyId);
+
+        if (resetPrimaryError) {
+          showToast(resetPrimaryError.message, "error");
+          return;
+        }
+      }
+
+      const { error: relationError } = await supabase
+        .from("contact_companies")
+        .insert({
+          contact_id: contactId,
+          company_id: contactCompanyId,
+          is_primary: contactIsPrimary,
+          active: true,
+        });
+
+      if (relationError) {
+        showToast(
+          "El contacto se creó, pero no se pudo asociar a la empresa.",
+          "error",
+        );
+        return;
+      }
+    }
+
+    //if (error) {
+    //  showToast(error.message, "error");
+    //  return;
+    //}
+
+    setShowContactModal(false);
+    setEditingContact(null);
+    setNewValue("");
+    setContactCompanyId("");
+    setContactIsPrimary(false);
+    setContactCompanySearch("");
+
+    setContactCatalogForm({
+      full_name: "",
+      email: "",
+      phone: "",
+      birthday: "",
+      position: "",
+      rfc: "",
+      active: true,
+    });
+
+    await loadItems(activeCatalog);
+
+    showToast(
+      editingContact
+        ? "Contacto actualizado correctamente."
+        : "Contacto creado correctamente.",
+      "success",
+    );
+
     onCatalogsUpdated?.();
   }
 
@@ -367,6 +579,159 @@ export default function CatalogsManager({
     }
 
     setAllContacts(data || []);
+  }
+
+  async function searchCompaniesForContact(search: string) {
+    const cleanSearch = search.trim();
+
+    setCompanySearchForContact(search);
+    setSelectedCompanyForContact(null);
+
+    if (cleanSearch.length < 3) {
+      setCompanyResultsForContact([]);
+      return;
+    }
+
+    const { data, error } = await supabase
+      .from("ticket_companies")
+      .select("id, name, active, rfc, email, phone")
+      .eq("active", true)
+      .or(
+        `name.ilike.%${cleanSearch}%,rfc.ilike.%${cleanSearch}%,email.ilike.%${cleanSearch}%,phone.ilike.%${cleanSearch}%`,
+      )
+      .order("name", { ascending: true })
+      .limit(8);
+
+    if (error) {
+      showToast("No se pudieron buscar empresas.", "error");
+      return;
+    }
+
+    setCompanyResultsForContact((data || []) as CatalogItem[]);
+  }
+
+  async function linkCompanyToContact() {
+    if (!editingContactId) {
+      showToast("No se encontró el contacto en edición.", "error");
+      return;
+    }
+
+    if (!selectedCompanyForContact) {
+      showToast("Selecciona una empresa para vincular.", "error");
+      return;
+    }
+
+    const alreadyLinked = contactCompanies.some(
+      (company) => company.company_id === selectedCompanyForContact.id,
+    );
+
+    if (alreadyLinked) {
+      showToast("Este contacto ya está vinculado a esa empresa.", "info");
+      return;
+    }
+
+    const { error } = await supabase.from("contact_companies").insert({
+      contact_id: editingContactId,
+      company_id: selectedCompanyForContact.id,
+      active: true,
+      is_primary: false,
+    });
+
+    if (error) {
+      showToast(error.message, "error");
+      return;
+    }
+
+    setCompanySearchForContact("");
+    setCompanyResultsForContact([]);
+    setSelectedCompanyForContact(null);
+
+    await loadContactCompanies(editingContactId);
+
+    showToast("Empresa vinculada correctamente.", "success");
+  }
+
+  async function unlinkCompanyFromContact(
+    relationId: string,
+    companyName: string,
+  ) {
+    const confirmed = window.confirm(
+      `¿Deseas desvincular "${companyName}" de este contacto?`,
+    );
+
+    if (!confirmed) return;
+
+    const { error } = await supabase
+      .from("contact_companies")
+      .update({
+        active: false,
+      })
+      .eq("id", relationId);
+
+    if (error) {
+      showToast(error.message, "error");
+      return;
+    }
+
+    if (editingContactId) {
+      await loadContactCompanies(editingContactId);
+    }
+
+    showToast("Empresa desvinculada correctamente.", "success");
+  }
+
+  async function loadContactCompanies(contactId: string) {
+    setLoadingContactCompanies(true);
+
+    const { data: relations, error } = await supabase
+      .from("contact_companies")
+      .select(
+        `
+      id,
+      company_id,
+      is_primary,
+      active
+    `,
+      )
+      .eq("contact_id", contactId)
+      .eq("active", true);
+
+    if (error) {
+      setLoadingContactCompanies(false);
+      showToast("No se pudieron cargar las empresas vinculadas.", "error");
+      return;
+    }
+
+    if (!relations || relations.length === 0) {
+      setContactCompanies([]);
+      setLoadingContactCompanies(false);
+      return;
+    }
+
+    const companyIds = relations.map((r) => r.company_id);
+
+    const { data: companies, error: companiesError } = await supabase
+      .from("ticket_companies")
+      .select("id, name")
+      .in("id", companyIds);
+
+    setLoadingContactCompanies(false);
+
+    if (companiesError) {
+      showToast("No se pudieron cargar las empresas.", "error");
+      return;
+    }
+
+    const result = relations.map((relation) => ({
+      relation_id: relation.id,
+      company_id: relation.company_id,
+      company_name:
+        companies?.find((c) => c.id === relation.company_id)?.name || "Empresa",
+      is_primary: relation.is_primary,
+      active: relation.active,
+    }));
+
+    setContactCompanies(result);
   }
 
   async function openCompanyDetail(company: CatalogItem) {
@@ -633,6 +998,12 @@ export default function CatalogsManager({
       rfc: contact.rfc || "",
       active: contact.active !== false,
     });
+
+    setCompanySearchForContact("");
+    setCompanyResultsForContact([]);
+    setSelectedCompanyForContact(null);
+
+    loadContactCompanies(contact.id);
   }
 
   async function saveContactEdit() {
@@ -806,16 +1177,25 @@ export default function CatalogsManager({
     }).format(value);
   }
 
+  const filteredCompaniesForContact =
+    contactCompanySearch.trim().length >= 3
+      ? companiesForContact.filter((company) =>
+          company.name
+            .toLowerCase()
+            .includes(contactCompanySearch.trim().toLowerCase()),
+        )
+      : [];
+
   return (
     <div className="space-y-6">
-      {!hideHeader && (
-        <div className="bg-white rounded-2xl shadow-sm p-5 border border-slate-200">
-          <h2 className="text-xl font-bold text-[#0F41A6]">Configuración</h2>
-          <p className="text-sm text-slate-500">
-            Administra los catálogos usados en la creación de tickets.
-          </p>
-        </div>
-      )}
+      <div>
+        <h3 className="text-lg font-bold text-[#0F41A6]">
+          Administración de catálogos
+        </h3>
+        <p className="text-sm text-slate-500">
+          Ajustes generales de catálogos para tickets
+        </p>
+      </div>
 
       <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
         <div className="mb-5 border-b border-slate-200">
@@ -832,6 +1212,9 @@ export default function CatalogsManager({
                     setNewValue("");
                     setEditingId(null);
                     setEditingValue("");
+
+                    setCatalogSearch("");
+                    setCurrentCatalogPage(1);
                   }}
                   className={`px-4 py-2.5 rounded-t-xl text-sm font-semibold transition ${
                     isActive
@@ -854,6 +1237,25 @@ export default function CatalogsManager({
               {activeCatalog.description}
             </p>
           </div>
+        </div>
+
+        <div className="mb-4">
+          <input
+            type="text"
+            value={catalogSearch}
+            onChange={(e) => {
+              setCatalogSearch(e.target.value);
+              setCurrentCatalogPage(1);
+            }}
+            placeholder={
+              activeCatalog.table === "ticket_companies"
+                ? "Buscar empresa por nombre, RFC, correo o teléfono..."
+                : activeCatalog.table === "contacts"
+                  ? "Buscar contacto por nombre, correo, teléfono, RFC o puesto..."
+                  : `Buscar en ${activeCatalog.title.toLowerCase()}...`
+            }
+            className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
+          />
         </div>
 
         <div className="flex flex-col sm:flex-row gap-3 mb-5">
@@ -880,32 +1282,30 @@ export default function CatalogsManager({
                 setShowNewCompanyModal(true);
                 return;
               }
+
               if (activeCatalog.table === "contacts") {
-                addContactCatalog();
-                return;
-              }
-              async function addContactCatalog() {
-                const cleanName = newValue.trim();
+                setEditingContact(null);
 
-                if (!cleanName) {
-                  showToast("Escribe el nombre del contacto.", "error");
-                  return;
-                }
-
-                const { error } = await supabase.from("contacts").insert({
-                  full_name: cleanName,
+                setContactCatalogForm({
+                  full_name: newValue,
+                  email: "",
+                  phone: "",
+                  birthday: "",
+                  position: "",
+                  rfc: "",
                   active: true,
                 });
 
-                if (error) {
-                  showToast(error.message, "error");
-                  return;
-                }
+                setContactCompanyId("");
+                setContactIsPrimary(false);
+                setContactCompanySearch("");
 
-                setNewValue("");
-                await loadItems(activeCatalog);
-                showToast("Contacto agregado correctamente.", "success");
+                loadCompaniesForContact();
+
+                setShowContactModal(true);
+                return;
               }
+
               addItem();
             }}
             className="bg-[#0540F2] hover:bg-[#0F41A6] text-white px-5 py-2.5 rounded-xl font-semibold transition"
@@ -930,11 +1330,43 @@ export default function CatalogsManager({
                       onChange={(e) => setEditingValue(e.target.value)}
                       className="w-full border border-slate-200 rounded-xl px-3 py-2 text-slate-700 bg-slate-50 outline-none focus:ring-2 focus:ring-[#0540F2]"
                     />
+                  ) : activeCatalog.table === "contacts" ? (
+                    <>
+                      <p className="font-semibold text-slate-700">
+                        {item.name}
+                        {item.active === false && (
+                          <span className="ml-2 rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-600">
+                            Inactivo
+                          </span>
+                        )}
+                      </p>
+
+                      <p className="text-sm text-slate-500">
+                        {item.position || "Sin puesto"} ·{" "}
+                        {item.email || "Sin correo"} ·{" "}
+                        {item.phone || "Sin teléfono"}
+                      </p>
+
+                      {(item.rfc || item.birthday) && (
+                        <p className="mt-1 text-xs text-slate-400">
+                          {item.rfc ? `RFC: ${item.rfc}` : ""}
+                          {item.rfc && item.birthday ? " · " : ""}
+                          {item.birthday ? `Cumpleaños: ${item.birthday}` : ""}
+                        </p>
+                      )}
+
+                      {item.active !== false && (
+                        <p className="mt-1 text-xs text-green-600 font-semibold">
+                          Activo
+                        </p>
+                      )}
+                    </>
                   ) : (
                     <>
                       <p className="font-semibold text-slate-700">
                         {item.name}
                       </p>
+
                       <p className="text-xs text-slate-400">
                         {item.active ? "Activo" : "Inactivo"}
 
@@ -982,6 +1414,23 @@ export default function CatalogsManager({
                             return;
                           }
 
+                          if (activeCatalog.table === "contacts") {
+                            setEditingContact(item as Contact);
+
+                            setContactCatalogForm({
+                              full_name: item.full_name || item.name || "",
+                              email: item.email || "",
+                              phone: item.phone || "",
+                              birthday: item.birthday || "",
+                              position: item.position || "",
+                              rfc: item.rfc || "",
+                              active: item.active !== false,
+                            });
+
+                            setShowContactModal(true);
+                            return;
+                          }
+
                           setEditingId(item.id);
                           setEditingValue(item.name);
                         }}
@@ -990,7 +1439,7 @@ export default function CatalogsManager({
                         Editar
                       </button>
 
-                      {activeCatalog.table !== "ticket_companies" && (
+                      {/* {activeCatalog.table !== "ticket_companies" && (
                         <button
                           type="button"
                           onClick={() => toggleActive(item)}
@@ -1002,7 +1451,7 @@ export default function CatalogsManager({
                         >
                           {item.active ? "Desactivar" : "Activar"}
                         </button>
-                      )}
+                      )} */}
                     </>
                   )}
                 </div>
@@ -1014,9 +1463,428 @@ export default function CatalogsManager({
                 No hay valores en este catálogo.
               </p>
             )}
+            <div className="flex items-center justify-between border-t border-slate-200 pt-4 mt-4">
+              <p className="text-sm text-slate-500">
+                Mostrando {items.length} de {totalItems} registros
+              </p>
+
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={currentCatalogPage === 1}
+                  onClick={() =>
+                    setCurrentCatalogPage((page) => Math.max(1, page - 1))
+                  }
+                  className="px-3 py-2 rounded-lg border border-slate-200 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  ← Anterior
+                </button>
+
+                <span className="px-3 py-2 text-sm font-medium text-slate-600">
+                  Página {currentCatalogPage}
+                </span>
+
+                <button
+                  type="button"
+                  disabled={currentCatalogPage * itemsPerPage >= totalItems}
+                  onClick={() => setCurrentCatalogPage((page) => page + 1)}
+                  className="px-3 py-2 rounded-lg border border-slate-200 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Siguiente →
+                </button>
+              </div>
+            </div>
           </div>
         )}
       </div>
+
+      {showContactModal && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white shadow-2xl">
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4 rounded-t-2xl">
+              <div>
+                <h3 className="text-xl font-bold text-[#0F41A6]">
+                  {editingContact ? "Editar contacto" : "Nuevo contacto"}
+                </h3>
+                <p className="text-sm text-slate-500">
+                  Registra los datos generales del contacto.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowContactModal(false);
+                  setEditingContact(null);
+                  setContactCompanyId("");
+                  setContactIsPrimary(false);
+                  setContactCompanySearch("");
+                }}
+                className="h-9 w-9 rounded-full text-2xl font-bold text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="space-y-5 p-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="mb-1 block text-sm font-semibold text-slate-700">
+                    Nombre completo *
+                  </label>
+                  <input
+                    value={contactCatalogForm.full_name}
+                    onChange={(e) =>
+                      setContactCatalogForm((current) => ({
+                        ...current,
+                        full_name: e.target.value,
+                      }))
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-sm font-semibold text-slate-700">
+                    Correo
+                  </label>
+                  <input
+                    type="email"
+                    value={contactCatalogForm.email}
+                    onChange={(e) =>
+                      setContactCatalogForm((current) => ({
+                        ...current,
+                        email: e.target.value,
+                      }))
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-sm font-semibold text-slate-700">
+                    Teléfono
+                  </label>
+                  <input
+                    value={contactCatalogForm.phone}
+                    onChange={(e) =>
+                      setContactCatalogForm((current) => ({
+                        ...current,
+                        phone: e.target.value,
+                      }))
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-sm font-semibold text-slate-700">
+                    Puesto
+                  </label>
+                  <input
+                    value={contactCatalogForm.position}
+                    onChange={(e) =>
+                      setContactCatalogForm((current) => ({
+                        ...current,
+                        position: e.target.value,
+                      }))
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-sm font-semibold text-slate-700">
+                    RFC
+                  </label>
+                  <input
+                    value={contactCatalogForm.rfc}
+                    onChange={(e) =>
+                      setContactCatalogForm((current) => ({
+                        ...current,
+                        rfc: e.target.value,
+                      }))
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-sm font-semibold text-slate-700">
+                    Cumpleaños
+                  </label>
+                  <input
+                    type="date"
+                    value={contactCatalogForm.birthday}
+                    onChange={(e) =>
+                      setContactCatalogForm((current) => ({
+                        ...current,
+                        birthday: e.target.value,
+                      }))
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                  />
+                </div>
+              </div>
+
+              {!editingContact && (
+                <div className="rounded-2xl border border-blue-100 bg-blue-50 p-4">
+                  <h4 className="mb-3 font-semibold text-[#0F41A6]">
+                    Asociación opcional con empresa
+                  </h4>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="mb-1 block text-sm font-semibold text-slate-700">
+                        Empresa
+                      </label>
+
+                      <div className="relative">
+                        <input
+                          value={contactCompanySearch}
+                          onChange={(e) => {
+                            setContactCompanySearch(e.target.value);
+                            setContactCompanyId("");
+                            setContactIsPrimary(false);
+                          }}
+                          placeholder="Escribe al menos 3 letras de la empresa"
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                        />
+
+                        {contactCompanySearch.trim().length >= 3 &&
+                          !contactCompanyId &&
+                          filteredCompaniesForContact.length > 0 && (
+                            <div className="absolute z-50 mt-1 w-full rounded-xl border border-slate-200 bg-white shadow-lg max-h-56 overflow-y-auto">
+                              {filteredCompaniesForContact.map((company) => (
+                                <button
+                                  key={company.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setContactCompanyId(company.id);
+                                    setContactCompanySearch(company.name);
+                                  }}
+                                  className="block w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-blue-50 hover:text-[#0540F2]"
+                                >
+                                  {company.name}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+
+                        {contactCompanySearch.trim().length >= 3 &&
+                          filteredCompaniesForContact.length === 0 &&
+                          !contactCompanyId && (
+                            <div className="absolute z-50 mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-500 shadow-lg">
+                              No se encontraron empresas.
+                            </div>
+                          )}
+                      </div>
+
+                      <p className="mt-1 text-xs text-slate-500">
+                        Si seleccionas una empresa, el contacto quedará asociado
+                        al guardarlo.
+                      </p>
+                    </div>
+
+                    <label className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4">
+                      <input
+                        type="checkbox"
+                        checked={contactIsPrimary}
+                        disabled={!contactCompanyId}
+                        onChange={(e) => setContactIsPrimary(e.target.checked)}
+                        className="mt-1 h-4 w-4 accent-[#0540F2] disabled:opacity-40"
+                      />
+
+                      <div>
+                        <p className="text-sm font-semibold text-slate-700">
+                          Marcar como contacto principal
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          Solo aplica si seleccionas una empresa.
+                        </p>
+                      </div>
+                    </label>
+                  </div>
+                </div>
+              )}
+
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={contactCatalogForm.active}
+                    onChange={(e) =>
+                      setContactCatalogForm((current) => ({
+                        ...current,
+                        active: e.target.checked,
+                      }))
+                    }
+                    className="mt-1 h-4 w-4 accent-[#0540F2]"
+                  />
+
+                  <div>
+                    <p className="text-sm font-semibold text-slate-700">
+                      Contacto activo
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      Si desmarcas esta opción, el contacto quedará inactivo.
+                    </p>
+                  </div>
+                  {editingContactId && (
+                    <div className="rounded-2xl border border-slate-200 bg-white p-4">
+                      <div className="mb-4">
+                        <h4 className="text-base font-bold text-[#0F41A6]">
+                          Empresas vinculadas
+                        </h4>
+                        <p className="text-sm text-slate-500">
+                          Asocia este contacto con una o varias empresas.
+                        </p>
+                      </div>
+
+                      {loadingContactCompanies ? (
+                        <p className="text-sm text-slate-500">
+                          Cargando empresas vinculadas...
+                        </p>
+                      ) : contactCompanies.length === 0 ? (
+                        <p className="rounded-xl bg-slate-50 px-3 py-3 text-sm text-slate-500">
+                          Este contacto todavía no está vinculado a ninguna
+                          empresa.
+                        </p>
+                      ) : (
+                        <div className="space-y-2">
+                          {contactCompanies.map((company) => (
+                            <div
+                              key={company.relation_id}
+                              className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 sm:flex-row sm:items-center sm:justify-between"
+                            >
+                              <div>
+                                <p className="font-semibold text-slate-700">
+                                  {company.company_name}
+                                </p>
+                                <p className="text-xs text-slate-400">
+                                  {company.is_primary
+                                    ? "Contacto principal"
+                                    : "Contacto vinculado"}
+                                </p>
+                              </div>
+
+                              <div className="flex flex-wrap gap-2">
+                                <button
+                                  type="button"
+                                  className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-[#0F41A6]"
+                                >
+                                  Marcar principal
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    unlinkCompanyFromContact(
+                                      company.relation_id,
+                                      company.company_name,
+                                    )
+                                  }
+                                  className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-600"
+                                >
+                                  Desvincular
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="mt-4 border-t border-slate-200 pt-4">
+                        <label className="mb-1 block text-sm font-semibold text-slate-700">
+                          Buscar empresa para vincular
+                        </label>
+
+                        <input
+                          type="text"
+                          value={companySearchForContact}
+                          onChange={(e) =>
+                            searchCompaniesForContact(e.target.value)
+                          }
+                          placeholder="Escribe al menos 3 caracteres..."
+                          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                        />
+
+                        {companyResultsForContact.length > 0 && (
+                          <div className="mt-2 max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+                            {companyResultsForContact.map((company) => (
+                              <button
+                                key={company.id}
+                                type="button"
+                                onClick={() => {
+                                  setSelectedCompanyForContact(company);
+                                  setCompanySearchForContact(company.name);
+                                  setCompanyResultsForContact([]);
+                                }}
+                                className="block w-full border-b border-slate-100 px-3 py-2 text-left text-sm hover:bg-blue-50"
+                              >
+                                <span className="block font-semibold text-slate-700">
+                                  {company.name}
+                                </span>
+
+                                {(company.rfc ||
+                                  company.email ||
+                                  company.phone) && (
+                                  <span className="block text-xs text-slate-400">
+                                    {[company.rfc, company.email, company.phone]
+                                      .filter(Boolean)
+                                      .join(" · ")}
+                                  </span>
+                                )}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={linkCompanyToContact}
+                          disabled={!selectedCompanyForContact}
+                          className="mt-3 rounded-xl bg-[#0540F2] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#0F41A6] disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          Vincular empresa
+                        </button>
+                        <p className="mt-2 text-xs text-slate-400">
+                          Más adelante este buscador mostrará empresas
+                          existentes para asociarlas.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </label>
+              </div>
+
+              <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowContactModal(false);
+                    setEditingContact(null);
+                    setContactCompanyId("");
+                    setContactIsPrimary(false);
+                    setContactCompanySearch("");
+                  }}
+                  className="rounded-xl border border-slate-200 px-5 py-2.5 font-semibold text-slate-600 hover:bg-slate-50"
+                >
+                  Cancelar
+                </button>
+
+                <button
+                  type="button"
+                  onClick={saveContactCatalog}
+                  className="rounded-xl bg-[#0540F2] px-5 py-2.5 font-semibold text-white hover:bg-[#0F41A6]"
+                >
+                  {editingContact ? "Guardar contacto" : "Crear contacto"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {showNewCompanyModal && (
         <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4">
