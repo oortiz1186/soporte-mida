@@ -757,6 +757,16 @@ export default function CatalogsManager({
 
   async function openCompanyDetail(company: CatalogItem) {
     setSelectedCompany(company);
+    setEditingContactId(null);
+    setEditingContactForm({
+      full_name: "",
+      email: "",
+      phone: "",
+      birthday: "",
+      position: "",
+      rfc: "",
+      active: true,
+    });
     setCompanyModalTab("datos");
     setCompanyForm({
       name: company.name || "",
