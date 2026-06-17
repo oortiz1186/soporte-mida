@@ -6,10 +6,13 @@ import { supabase } from "../../lib/supabase";
 type CatalogItem = {
   id: string;
   name: string;
+  full_name?: string;
   active: boolean;
   rfc?: string | null;
   email?: string | null;
   phone?: string | null;
+  birthday?: string | null;
+  position?: string | null;
   parent_company_id?: string | null;
   address?: string | null;
   notes?: string | null;
@@ -17,7 +20,7 @@ type CatalogItem = {
 
 type CompanyContact = {
   id: string;
-  company_id: string;
+  relation_id?: string;
   full_name: string;
   email?: string | null;
   phone?: string | null;
@@ -25,6 +28,8 @@ type CompanyContact = {
   position?: string | null;
   rfc?: string | null;
   active: boolean;
+  relation_active?: boolean;
+  is_primary?: boolean;
 };
 
 type CompanyTicket = {
@@ -41,7 +46,11 @@ type CompanyTicket = {
 type CatalogConfig = {
   title: string;
   description: string;
-  table: "ticket_companies" | "ticket_systems" | "ticket_contact_channels";
+  table:
+    | "ticket_companies"
+    | "ticket_systems"
+    | "ticket_contact_channels"
+    | "contacts";
   placeholder: string;
 };
 
@@ -51,6 +60,13 @@ const catalogs: CatalogConfig[] = [
     description: "Clientes o empresas que aparecen al crear tickets.",
     table: "ticket_companies",
     placeholder: "Nueva empresa",
+  },
+  {
+    title: "Contactos",
+    description:
+      "Personas de contacto que pueden asociarse a una o varias empresas.",
+    table: "contacts",
+    placeholder: "Nuevo contacto",
   },
   {
     title: "Sistemas",
@@ -92,6 +108,9 @@ export default function CatalogsManager({
   );
   const [companyContacts, setCompanyContacts] = useState<CompanyContact[]>([]);
   const [loadingContacts, setLoadingContacts] = useState(false);
+  const [allContacts, setAllContacts] = useState<CompanyContact[]>([]);
+  const [selectedExistingContactId, setSelectedExistingContactId] =
+    useState("");
   const [companyTickets, setCompanyTickets] = useState<CompanyTicket[]>([]);
   const [loadingCompanyTickets, setLoadingCompanyTickets] = useState(false);
   const [companyModalTab, setCompanyModalTab] = useState<
@@ -161,6 +180,28 @@ export default function CatalogsManager({
       }
 
       setItems((data || []) as CatalogItem[]);
+      return;
+    }
+    if (catalog.table === "contacts") {
+      const { data, error } = await supabase
+        .from("contacts")
+        .select("id, full_name, email, phone, birthday, position, rfc, active")
+        .order("full_name", { ascending: true });
+
+      setLoading(false);
+
+      if (error) {
+        showToast("No se pudo cargar el catálogo de contactos.", "error");
+        return;
+      }
+
+      setItems(
+        (data || []).map((contact) => ({
+          ...contact,
+          name: contact.full_name,
+        })) as CatalogItem[],
+      );
+
       return;
     }
 
@@ -263,8 +304,8 @@ export default function CatalogsManager({
     });
 
     await loadItems(activeCatalog);
-showToast("Empresa agregada correctamente.", "success");
-onCatalogsUpdated?.();
+    showToast("Empresa agregada correctamente.", "success");
+    onCatalogsUpdated?.();
   }
 
   async function saveEdit(item: CatalogItem) {
@@ -272,6 +313,27 @@ onCatalogsUpdated?.();
 
     if (!cleanValue) {
       showToast("El nombre no puede estar vacío.", "error");
+      return;
+    }
+
+    if (activeCatalog.table === "contacts") {
+      const { error } = await supabase
+        .from("contacts")
+        .update({
+          full_name: cleanValue,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", item.id);
+
+      if (error) {
+        showToast(error.message, "error");
+        return;
+      }
+
+      setEditingId(null);
+      setEditingValue("");
+      await loadItems(activeCatalog);
+      showToast("Contacto actualizado correctamente.", "success");
       return;
     }
 
@@ -292,6 +354,21 @@ onCatalogsUpdated?.();
     onCatalogsUpdated?.();
   }
 
+  async function loadAllContacts() {
+    const { data, error } = await supabase
+      .from("contacts")
+      .select("id, full_name, email, phone, birthday, position, rfc, active")
+      .eq("active", true)
+      .order("full_name", { ascending: true });
+
+    if (error) {
+      showToast("No se pudieron cargar los contactos existentes.", "error");
+      return;
+    }
+
+    setAllContacts(data || []);
+  }
+
   async function openCompanyDetail(company: CatalogItem) {
     setSelectedCompany(company);
     setCompanyModalTab("datos");
@@ -304,6 +381,8 @@ onCatalogsUpdated?.();
       notes: company.notes || "",
       active: company.active !== false,
     });
+    await loadAllContacts();
+    setSelectedExistingContactId("");
     setLoadingContacts(true);
     setLoadingCompanyTickets(true);
 
@@ -325,20 +404,55 @@ onCatalogsUpdated?.();
 
     setCompanyTickets(ticketsData || []);
 
-    const { data, error } = await supabase
-      .from("company_contacts")
-      .select("*")
+    const { data: relations, error } = await supabase
+      .from("contact_companies")
+      .select("id, contact_id, company_id, is_primary, active")
       .eq("company_id", company.id)
-      .order("full_name", { ascending: true });
-
-    setLoadingContacts(false);
+      .eq("active", true);
 
     if (error) {
+      setLoadingContacts(false);
       showToast("No se pudieron cargar los contactos.", "error");
       return;
     }
 
-    setCompanyContacts(data || []);
+    const contactIds =
+      relations?.map((relation) => relation.contact_id).filter(Boolean) || [];
+
+    if (contactIds.length === 0) {
+      setCompanyContacts([]);
+      setLoadingContacts(false);
+      return;
+    }
+
+    const { data: contactsData, error: contactsError } = await supabase
+      .from("contacts")
+      .select("id, full_name, email, phone, birthday, position, rfc, active")
+      .in("id", contactIds)
+      .order("full_name", { ascending: true });
+
+    setLoadingContacts(false);
+
+    if (contactsError) {
+      showToast("No se pudieron cargar los datos de los contactos.", "error");
+      return;
+    }
+
+    const contacts =
+      contactsData?.map((contact) => {
+        const relation = relations?.find(
+          (item) => item.contact_id === contact.id,
+        );
+
+        return {
+          ...contact,
+          relation_id: relation?.id,
+          relation_active: relation?.active,
+          is_primary: relation?.is_primary,
+        };
+      }) || [];
+
+    setCompanyContacts(contacts);
   }
 
   async function saveCompanyDetail() {
@@ -372,8 +486,64 @@ onCatalogsUpdated?.();
 
     showToast("Empresa actualizada correctamente.", "success");
     await loadItems(activeCatalog);
-setSelectedCompany(null);
-onCatalogsUpdated?.();
+    setSelectedCompany(null);
+    onCatalogsUpdated?.();
+  }
+
+  async function associateExistingContact() {
+    if (!selectedCompany || !selectedExistingContactId) {
+      showToast("Selecciona un contacto para asociar.", "error");
+      return;
+    }
+
+    const alreadyAssociated = companyContacts.some(
+      (contact) => contact.id === selectedExistingContactId,
+    );
+
+    if (alreadyAssociated) {
+      showToast("Este contacto ya está asociado a esta empresa.", "info");
+      return;
+    }
+
+    const selectedContact = allContacts.find(
+      (contact) => contact.id === selectedExistingContactId,
+    );
+
+    if (!selectedContact) {
+      showToast("No se encontró el contacto seleccionado.", "error");
+      return;
+    }
+
+    const { data: relation, error } = await supabase
+      .from("contact_companies")
+      .insert({
+        contact_id: selectedExistingContactId,
+        company_id: selectedCompany.id,
+        active: true,
+        is_primary: false,
+      })
+      .select("id, active, is_primary")
+      .single();
+
+    if (error || !relation) {
+      showToast(error?.message || "No se pudo asociar el contacto.", "error");
+      return;
+    }
+
+    setCompanyContacts((current) =>
+      [
+        ...current,
+        {
+          ...selectedContact,
+          relation_id: relation.id,
+          relation_active: relation.active,
+          is_primary: relation.is_primary,
+        },
+      ].sort((a, b) => a.full_name.localeCompare(b.full_name)),
+    );
+
+    setSelectedExistingContactId("");
+    showToast("Contacto asociado correctamente.", "success");
   }
 
   async function addCompanyContact() {
@@ -386,10 +556,9 @@ onCatalogsUpdated?.();
       return;
     }
 
-    const { data, error } = await supabase
-      .from("company_contacts")
+    const { data: contact, error: contactError } = await supabase
+      .from("contacts")
       .insert({
-        company_id: selectedCompany.id,
         full_name: cleanName,
         email: contactForm.email.trim() || null,
         phone: contactForm.phone.trim() || null,
@@ -398,16 +567,47 @@ onCatalogsUpdated?.();
         rfc: contactForm.rfc.trim() || null,
         active: true,
       })
-      .select("*")
+      .select("id, full_name, email, phone, birthday, position, rfc, active")
       .single();
 
-    if (error || !data) {
-      showToast(error?.message || "No se pudo agregar el contacto.", "error");
+    if (contactError || !contact) {
+      showToast(
+        contactError?.message || "No se pudo crear el contacto.",
+        "error",
+      );
+      return;
+    }
+
+    const { data: relation, error: relationError } = await supabase
+      .from("contact_companies")
+      .insert({
+        contact_id: contact.id,
+        company_id: selectedCompany.id,
+        active: true,
+        is_primary: false,
+      })
+      .select("id, active, is_primary")
+      .single();
+
+    if (relationError || !relation) {
+      showToast(
+        relationError?.message ||
+          "No se pudo asociar el contacto a la empresa.",
+        "error",
+      );
       return;
     }
 
     setCompanyContacts((current) =>
-      [...current, data].sort((a, b) => a.full_name.localeCompare(b.full_name)),
+      [
+        ...current,
+        {
+          ...contact,
+          relation_id: relation.id,
+          relation_active: relation.active,
+          is_primary: relation.is_primary,
+        },
+      ].sort((a, b) => a.full_name.localeCompare(b.full_name)),
     );
 
     setContactForm({
@@ -419,7 +619,7 @@ onCatalogsUpdated?.();
       rfc: "",
     });
 
-    showToast("Contacto agregado correctamente.", "success");
+    showToast("Contacto creado y asociado correctamente.", "success");
   }
   function startEditContact(contact: CompanyContact) {
     setEditingContactId(contact.id);
@@ -446,7 +646,7 @@ onCatalogsUpdated?.();
     }
 
     const { data, error } = await supabase
-      .from("company_contacts")
+      .from("contacts")
       .update({
         full_name: cleanName,
         email: editingContactForm.email.trim() || null,
@@ -481,34 +681,84 @@ onCatalogsUpdated?.();
   }
 
   async function toggleContactActive(contact: CompanyContact) {
-    const nextActive = contact.active === false;
+    if (!contact.relation_id) {
+      showToast("No se encontró la relación con la empresa.", "error");
+      return;
+    }
+
+    const nextActive = contact.relation_active === false;
 
     const { data, error } = await supabase
-      .from("company_contacts")
+      .from("contact_companies")
       .update({
         active: nextActive,
         updated_at: new Date().toISOString(),
       })
-      .eq("id", contact.id)
-      .select("*")
+      .eq("id", contact.relation_id)
+      .select("id, active, is_primary")
       .single();
 
     if (error || !data) {
       showToast(
-        error?.message || "No se pudo actualizar el contacto.",
+        error?.message || "No se pudo actualizar la relación del contacto.",
         "error",
       );
       return;
     }
 
     setCompanyContacts((current) =>
-      current.map((item) => (item.id === contact.id ? data : item)),
+      current
+        .map((item) =>
+          item.id === contact.id
+            ? {
+                ...item,
+                relation_active: data.active,
+                is_primary: data.is_primary,
+              }
+            : item,
+        )
+        .filter((item) => item.relation_active !== false),
     );
 
     showToast(
-      nextActive ? "Contacto activado." : "Contacto desactivado.",
+      nextActive
+        ? "Contacto asociado nuevamente."
+        : "Contacto desasociado de esta empresa.",
       "success",
     );
+  }
+
+  async function setPrimaryContact(contact: CompanyContact) {
+    if (!selectedCompany || !contact.relation_id) return;
+
+    const { error: resetError } = await supabase
+      .from("contact_companies")
+      .update({ is_primary: false })
+      .eq("company_id", selectedCompany.id);
+
+    if (resetError) {
+      showToast(resetError.message, "error");
+      return;
+    }
+
+    const { error } = await supabase
+      .from("contact_companies")
+      .update({ is_primary: true })
+      .eq("id", contact.relation_id);
+
+    if (error) {
+      showToast(error.message, "error");
+      return;
+    }
+
+    setCompanyContacts((current) =>
+      current.map((item) => ({
+        ...item,
+        is_primary: item.id === contact.id,
+      })),
+    );
+
+    showToast("Contacto principal actualizado.", "success");
   }
 
   async function toggleActive(item: CatalogItem) {
@@ -630,7 +880,32 @@ onCatalogsUpdated?.();
                 setShowNewCompanyModal(true);
                 return;
               }
+              if (activeCatalog.table === "contacts") {
+                addContactCatalog();
+                return;
+              }
+              async function addContactCatalog() {
+                const cleanName = newValue.trim();
 
+                if (!cleanName) {
+                  showToast("Escribe el nombre del contacto.", "error");
+                  return;
+                }
+
+                const { error } = await supabase.from("contacts").insert({
+                  full_name: cleanName,
+                  active: true,
+                });
+
+                if (error) {
+                  showToast(error.message, "error");
+                  return;
+                }
+
+                setNewValue("");
+                await loadItems(activeCatalog);
+                showToast("Contacto agregado correctamente.", "success");
+              }
               addItem();
             }}
             className="bg-[#0540F2] hover:bg-[#0F41A6] text-white px-5 py-2.5 rounded-xl font-semibold transition"
@@ -1169,6 +1444,46 @@ onCatalogsUpdated?.();
                       </p>
                     </div>
                     <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                      <div className="mb-4 rounded-2xl border border-blue-100 bg-blue-50 p-4">
+                        <h5 className="mb-3 font-semibold text-[#0F41A6]">
+                          Asociar contacto existente
+                        </h5>
+
+                        <div className="flex flex-col md:flex-row gap-3">
+                          <select
+                            value={selectedExistingContactId}
+                            onChange={(e) =>
+                              setSelectedExistingContactId(e.target.value)
+                            }
+                            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                          >
+                            <option value="">Selecciona un contacto</option>
+
+                            {allContacts
+                              .filter(
+                                (contact) =>
+                                  !companyContacts.some(
+                                    (companyContact) =>
+                                      companyContact.id === contact.id,
+                                  ),
+                              )
+                              .map((contact) => (
+                                <option key={contact.id} value={contact.id}>
+                                  {contact.full_name}
+                                  {contact.email ? ` - ${contact.email}` : ""}
+                                </option>
+                              ))}
+                          </select>
+
+                          <button
+                            type="button"
+                            onClick={associateExistingContact}
+                            className="rounded-xl bg-[#0540F2] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0F41A6]"
+                          >
+                            Asociar
+                          </button>
+                        </div>
+                      </div>
                       <h5 className="mb-3 font-semibold text-slate-700">
                         Agregar contacto
                       </h5>
@@ -1472,6 +1787,20 @@ onCatalogsUpdated?.();
                                   className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-semibold text-[#0540F2] hover:bg-blue-100"
                                 >
                                   Editar
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => setPrimaryContact(contact)}
+                                  className={`px-3 py-2 rounded-lg text-sm font-semibold ${
+                                    contact.is_primary
+                                      ? "bg-yellow-100 text-yellow-700"
+                                      : "bg-slate-100 text-slate-600"
+                                  }`}
+                                >
+                                  {contact.is_primary
+                                    ? "Principal"
+                                    : "Marcar principal"}
                                 </button>
 
                                 <button

@@ -30,6 +30,7 @@ export default function DashboardLayout({
   onChangePassword,
 }: DashboardLayoutProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   const handleSectionChange = (section: string) => {
     onSectionChange(section);
@@ -50,12 +51,16 @@ export default function DashboardLayout({
         companyName={companyName}
         logoUrl={logoUrl}
         onChangePassword={onChangePassword}
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
       />
 
       <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
         <Topbar
           activeSection={activeSection}
           onMenuClick={() => setIsSidebarOpen(true)}
+          isSidebarCollapsed={isSidebarCollapsed}
+          onToggleSidebar={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
           systemName={systemName}
           companyName={companyName}
           logoUrl={logoUrl}

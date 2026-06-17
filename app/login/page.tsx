@@ -62,6 +62,36 @@ export default function LoginPage() {
     }
   }
 
+  async function recuperarPassword() {
+    setMensaje("");
+
+    const emailLimpio = email.trim();
+
+    if (!emailLimpio) {
+      setMensaje("Escribe tu correo para recuperar la contraseña.");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(emailLimpio, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+
+      if (error) {
+        setMensaje(error.message);
+        return;
+      }
+
+      setMensaje("Te enviamos un correo para restablecer tu contraseña.");
+    } catch {
+      setMensaje("Error al enviar el correo de recuperación.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#0F41A6] px-4">
       <div className="bg-[#F2F2F2] rounded-2xl shadow-xl p-8 w-full max-w-md border border-[#618FCE]/20">
@@ -95,6 +125,17 @@ export default function LoginPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
+
+          <div className="text-right">
+            <button
+              type="button"
+              onClick={recuperarPassword}
+              disabled={loading}
+              className="text-sm font-medium text-[#0540F2] hover:underline disabled:opacity-50"
+            >
+              ¿Olvidaste tu contraseña?
+            </button>
+          </div>
 
           <button
             type="submit"

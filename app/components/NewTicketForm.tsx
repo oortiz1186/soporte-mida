@@ -18,6 +18,7 @@ type Props = {
     name: string;
     email?: string | null;
     active?: boolean | null;
+    is_primary?: boolean;
   }[];
 };
 type CompanyContact = {
@@ -324,17 +325,34 @@ export default function NewTicketForm({
       return;
     }
 
-    const contacts = contactsData || [];
+    const contacts =
+      contactsData
+        ?.map((contact) => {
+          const relation = relations?.find(
+            (item) => item.contact_id === contact.id,
+          );
+
+          return {
+            ...contact,
+            is_primary: relation?.is_primary || false,
+          };
+        })
+        .sort((a, b) => {
+          if (a.is_primary && !b.is_primary) return -1;
+          if (!a.is_primary && b.is_primary) return 1;
+          return (a.full_name || "").localeCompare(b.full_name || "");
+        }) || [];
 
     setCompanyContacts(contacts);
 
     if (contacts.length > 0) {
-      const firstContact = contacts[0];
+      const primaryContact =
+        contacts.find((contact) => contact.is_primary) || contacts[0];
 
-      setSelectedContactId(firstContact.id);
-      setContactPerson(firstContact.full_name || "");
-      setClientEmail(firstContact.email || "");
-      setClientPhone(firstContact.phone || "");
+      setSelectedContactId(primaryContact.id);
+      setContactPerson(primaryContact.full_name || "");
+      setClientEmail(primaryContact.email || "");
+      setClientPhone(primaryContact.phone || "");
     }
   }
 

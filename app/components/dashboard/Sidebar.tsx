@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { infoEmpresa } from "../config/empresa";
+import UserMenu from "@/app/components/UserMenu";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 
 type SidebarProps = {
   activeSection: string;
@@ -15,6 +17,8 @@ type SidebarProps = {
   companyName?: string;
   logoUrl?: string;
   onChangePassword: () => void;
+  isCollapsed?: boolean;
+  onToggleCollapse?: () => void;
 };
 
 const menuItems = [
@@ -46,6 +50,8 @@ export default function Sidebar({
   companyName,
   logoUrl,
   onChangePassword,
+  isCollapsed = false,
+  onToggleCollapse,
 }: SidebarProps) {
   const [openMenu, setOpenMenu] = useState<string | null>(
     activeSection === "catalogos" || activeSection === "sistema"
@@ -69,56 +75,52 @@ export default function Sidebar({
 
       <aside
         className={`
-          fixed md:static
-          top-0 left-0 z-50
-          w-64 min-h-screen
-          bg-white border-r border-gray-200
-          flex flex-col
-          transform transition-transform duration-300
-          ${isOpen ? "translate-x-0" : "-translate-x-full"}
-          md:translate-x-0
+    fixed md:static
+    top-0 left-0 z-50
+    ${isCollapsed ? "md:w-0 md:border-r-0" : "w-64 md:w-64"}
+    min-h-screen
+    bg-white border-r border-gray-200
+    flex flex-col
+    overflow-hidden
+    transform transition-all duration-300
+    ${isOpen ? "translate-x-0" : "-translate-x-full"}
+    md:translate-x-0
         `}
       >
-        <div className="p-5 border-b">
-          <div className="flex justify-center mb-4">
-            <img
-              src={finalLogoUrl}
-              alt={finalCompanyName}
-              className="h-12 w-auto max-w-[160px]"
-            />
+        {!isCollapsed && (
+          <div className="p-5 border-b">
+            <div className="flex justify-center mb-4">
+              <img
+                src={finalLogoUrl}
+                alt={finalCompanyName}
+                className="h-12 w-auto max-w-[160px]"
+              />
+            </div>
+
+            <div className="text-center">
+              <h1 className="text-lg font-bold text-[#0F41A6]">
+                {finalSystemName}
+              </h1>
+
+              <p className="text-sm text-gray-500">Panel administrativo</p>
+            </div>
+
+            <div className="mt-5 rounded-xl bg-blue-50 border border-blue-100 p-3">
+              <p className="text-xs text-gray-500">Asesor</p>
+
+              <div className="mt-1 flex items-center justify-between gap-2">
+                <p className="text-sm font-semibold text-[#0F41A6] truncate">
+                  {advisorName || infoEmpresa.asesorPredeterminado}
+                </p>
+
+                <UserMenu
+                  onChangePassword={onChangePassword}
+                  onLogout={onLogout}
+                />
+              </div>
+            </div>
           </div>
-
-          <div className="text-center">
-            <h1 className="text-lg font-bold text-[#0F41A6]">
-              {finalSystemName}
-            </h1>
-
-            <p className="text-sm text-gray-500">Panel administrativo</p>
-          </div>
-
-          <div className="mt-5 rounded-xl bg-blue-50 border border-blue-100 p-3">
-            <p className="text-xs text-gray-500">Asesor</p>
-
-            <p className="text-sm font-semibold text-[#0F41A6] truncate">
-              {advisorName || infoEmpresa.asesorPredeterminado}
-            </p>
-
-            <button
-              type="button"
-              onClick={onLogout}
-              className="mt-3 w-full bg-[#0540F2] hover:bg-[#0F41A6] text-white px-3 py-2 rounded-lg text-sm font-semibold transition"
-            >
-              Cerrar sesión
-            </button>
-            <button
-              type="button"
-              onClick={onChangePassword}
-              className="mt-2 w-full border border-[#0540F2] text-[#0540F2] px-3 py-2 rounded-lg text-sm font-semibold hover:bg-blue-50 transition"
-            >
-              Cambiar contraseña
-            </button>
-          </div>
-        </div>
+        )}
 
         <nav className="flex-1 p-4 space-y-2">
           {visibleMenuItems.map((item) => {
