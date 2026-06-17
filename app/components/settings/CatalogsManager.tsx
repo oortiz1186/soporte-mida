@@ -611,7 +611,9 @@ export default function CatalogsManager({
   }
 
   async function linkCompanyToContact() {
-    if (!editingContactId) {
+    const contactId = editingContact?.id || editingContactId;
+
+    if (!contactId) {
       showToast("No se encontró el contacto en edición.", "error");
       return;
     }
@@ -631,7 +633,7 @@ export default function CatalogsManager({
     }
 
     const { error } = await supabase.from("contact_companies").insert({
-      contact_id: editingContactId,
+      contact_id: contactId,
       company_id: selectedCompanyForContact.id,
       active: true,
       is_primary: false,
@@ -646,7 +648,7 @@ export default function CatalogsManager({
     setCompanyResultsForContact([]);
     setSelectedCompanyForContact(null);
 
-    await loadContactCompanies(editingContactId);
+    await loadContactCompanies(contactId);
 
     showToast("Empresa vinculada correctamente.", "success");
   }
@@ -1736,133 +1738,132 @@ export default function CatalogsManager({
                       Si desmarcas esta opción, el contacto quedará inactivo.
                     </p>
                   </div>
-                  {editingContact && (
-                    <div className="rounded-2xl border border-slate-200 bg-white p-4">
-                      <div className="mb-4">
-                        <h4 className="text-base font-bold text-[#0F41A6]">
-                          Empresas vinculadas
-                        </h4>
-                        <p className="text-sm text-slate-500">
-                          Asocia este contacto con una o varias empresas.
-                        </p>
-                      </div>
-
-                      {loadingContactCompanies ? (
-                        <p className="text-sm text-slate-500">
-                          Cargando empresas vinculadas...
-                        </p>
-                      ) : contactCompanies.length === 0 ? (
-                        <p className="rounded-xl bg-slate-50 px-3 py-3 text-sm text-slate-500">
-                          Este contacto todavía no está vinculado a ninguna
-                          empresa.
-                        </p>
-                      ) : (
-                        <div className="space-y-2">
-                          {contactCompanies.map((company) => (
-                            <div
-                              key={company.relation_id}
-                              className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 sm:flex-row sm:items-center sm:justify-between"
-                            >
-                              <div>
-                                <p className="font-semibold text-slate-700">
-                                  {company.company_name}
-                                </p>
-                                <p className="text-xs text-slate-400">
-                                  {company.is_primary
-                                    ? "Contacto principal"
-                                    : "Contacto vinculado"}
-                                </p>
-                              </div>
-
-                              <div className="flex flex-wrap gap-2">
-                                <button
-                                  type="button"
-                                  className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-[#0F41A6]"
-                                >
-                                  Marcar principal
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    unlinkCompanyFromContact(
-                                      company.relation_id,
-                                      company.company_name,
-                                    )
-                                  }
-                                  className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-600"
-                                >
-                                  Desvincular
-                                </button>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
-                      <div className="mt-4 border-t border-slate-200 pt-4">
-                        <label className="mb-1 block text-sm font-semibold text-slate-700">
-                          Buscar empresa para vincular
-                        </label>
-
-                        <input
-                          type="text"
-                          value={companySearchForContact}
-                          onChange={(e) =>
-                            searchCompaniesForContact(e.target.value)
-                          }
-                          placeholder="Escribe al menos 3 caracteres..."
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
-                        />
-
-                        {companyResultsForContact.length > 0 && (
-                          <div className="mt-2 max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-sm">
-                            {companyResultsForContact.map((company) => (
-                              <button
-                                key={company.id}
-                                type="button"
-                                onClick={() => {
-                                  setSelectedCompanyForContact(company);
-                                  setCompanySearchForContact(company.name);
-                                  setCompanyResultsForContact([]);
-                                }}
-                                className="block w-full border-b border-slate-100 px-3 py-2 text-left text-sm hover:bg-blue-50"
-                              >
-                                <span className="block font-semibold text-slate-700">
-                                  {company.name}
-                                </span>
-
-                                {(company.rfc ||
-                                  company.email ||
-                                  company.phone) && (
-                                  <span className="block text-xs text-slate-400">
-                                    {[company.rfc, company.email, company.phone]
-                                      .filter(Boolean)
-                                      .join(" · ")}
-                                  </span>
-                                )}
-                              </button>
-                            ))}
-                          </div>
-                        )}
-
-                        <button
-                          type="button"
-                          onClick={linkCompanyToContact}
-                          disabled={!selectedCompanyForContact}
-                          className="mt-3 rounded-xl bg-[#0540F2] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#0F41A6] disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          Vincular empresa
-                        </button>
-                        <p className="mt-2 text-xs text-slate-400">
-                          Más adelante este buscador mostrará empresas
-                          existentes para asociarlas.
-                        </p>
-                      </div>
-                    </div>
-                  )}
                 </label>
               </div>
+              {editingContact && (
+                <div className="rounded-2xl border border-slate-200 bg-white p-4">
+                  <div className="mb-4">
+                    <h4 className="text-base font-bold text-[#0F41A6]">
+                      Empresas vinculadas
+                    </h4>
+                    <p className="text-sm text-slate-500">
+                      Asocia este contacto con una o varias empresas.
+                    </p>
+                  </div>
+
+                  {loadingContactCompanies ? (
+                    <p className="text-sm text-slate-500">
+                      Cargando empresas vinculadas...
+                    </p>
+                  ) : contactCompanies.length === 0 ? (
+                    <p className="rounded-xl bg-slate-50 px-3 py-3 text-sm text-slate-500">
+                      Este contacto todavía no está vinculado a ninguna empresa.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {contactCompanies.map((company) => (
+                        <div
+                          key={company.relation_id}
+                          className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 sm:flex-row sm:items-center sm:justify-between"
+                        >
+                          <div>
+                            <p className="font-semibold text-slate-700">
+                              {company.company_name}
+                            </p>
+                            <p className="text-xs text-slate-400">
+                              {company.is_primary
+                                ? "Contacto principal"
+                                : "Contacto vinculado"}
+                            </p>
+                          </div>
+
+                          <div className="flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-[#0F41A6]"
+                            >
+                              Marcar principal
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                unlinkCompanyFromContact(
+                                  company.relation_id,
+                                  company.company_name,
+                                )
+                              }
+                              className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-600"
+                            >
+                              Desvincular
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="mt-4 border-t border-slate-200 pt-4">
+                    <label className="mb-1 block text-sm font-semibold text-slate-700">
+                      Buscar empresa para vincular
+                    </label>
+
+                    <input
+                      type="text"
+                      value={companySearchForContact}
+                      onChange={(e) =>
+                        searchCompaniesForContact(e.target.value)
+                      }
+                      placeholder="Escribe al menos 3 caracteres..."
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                    />
+
+                    {companyResultsForContact.length > 0 && (
+                      <div className="mt-2 max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+                        {companyResultsForContact.map((company) => (
+                          <button
+                            key={company.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedCompanyForContact(company);
+                              setCompanySearchForContact(company.name);
+                              setCompanyResultsForContact([]);
+                            }}
+                            className="block w-full border-b border-slate-100 px-3 py-2 text-left text-sm hover:bg-blue-50"
+                          >
+                            <span className="block font-semibold text-slate-700">
+                              {company.name}
+                            </span>
+
+                            {(company.rfc ||
+                              company.email ||
+                              company.phone) && (
+                              <span className="block text-xs text-slate-400">
+                                {[company.rfc, company.email, company.phone]
+                                  .filter(Boolean)
+                                  .join(" · ")}
+                              </span>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={linkCompanyToContact}
+                      disabled={!selectedCompanyForContact}
+                      className="mt-3 rounded-xl bg-[#0540F2] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#0F41A6] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      Vincular empresa
+                    </button>
+                    <p className="mt-2 text-xs text-slate-400">
+                      Más adelante este buscador mostrará empresas existentes
+                      para asociarlas.
+                    </p>
+                  </div>
+                </div>
+              )}
 
               <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                 <button
