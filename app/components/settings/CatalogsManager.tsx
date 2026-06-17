@@ -1426,7 +1426,13 @@ export default function CatalogsManager({
                               rfc: item.rfc || "",
                               active: item.active !== false,
                             });
+                            setEditingContactId(item.id);
 
+                            setCompanySearchForContact("");
+                            setCompanyResultsForContact([]);
+                            setSelectedCompanyForContact(null);
+
+                            loadContactCompanies(item.id);
                             setShowContactModal(true);
                             return;
                           }
@@ -1730,7 +1736,7 @@ export default function CatalogsManager({
                       Si desmarcas esta opción, el contacto quedará inactivo.
                     </p>
                   </div>
-                  {editingContactId && (
+                  {editingContact && (
                     <div className="rounded-2xl border border-slate-200 bg-white p-4">
                       <div className="mb-4">
                         <h4 className="text-base font-bold text-[#0F41A6]">
