@@ -623,25 +623,44 @@ export default function CatalogsManager({
       return;
     }
 
-    const alreadyLinked = contactCompanies.some(
-      (company) => company.company_id === selectedCompanyForContact.id,
-    );
+    const { data: existingRelation, error: existingError } = await supabase
+      .from("contact_companies")
+      .select("id, active")
+      .eq("contact_id", contactId)
+      .eq("company_id", selectedCompanyForContact.id)
+      .maybeSingle();
 
-    if (alreadyLinked) {
-      showToast("Este contacto ya está vinculado a esa empresa.", "info");
+    if (existingError) {
+      showToast(existingError.message, "error");
       return;
     }
 
-    const { error } = await supabase.from("contact_companies").insert({
-      contact_id: contactId,
-      company_id: selectedCompanyForContact.id,
-      active: true,
-      is_primary: false,
-    });
+    if (existingRelation) {
+      const { error } = await supabase
+        .from("contact_companies")
+        .update({
+          active: true,
+          is_primary: false,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", existingRelation.id);
 
-    if (error) {
-      showToast(error.message, "error");
-      return;
+      if (error) {
+        showToast(error.message, "error");
+        return;
+      }
+    } else {
+      const { error } = await supabase.from("contact_companies").insert({
+        contact_id: contactId,
+        company_id: selectedCompanyForContact.id,
+        active: true,
+        is_primary: false,
+      });
+
+      if (error) {
+        showToast(error.message, "error");
+        return;
+      }
     }
 
     setCompanySearchForContact("");
