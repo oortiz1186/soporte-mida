@@ -150,6 +150,9 @@ export default function CatalogsManager({
   const [loadingCompanyTickets, setLoadingCompanyTickets] = useState(false);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [showContactModal, setShowContactModal] = useState(false);
+  const [contactModalTab, setContactModalTab] = useState<"datos" | "empresas">(
+    "datos",
+  );
   const [editingContact, setEditingContact] = useState<Contact | null>(null);
 
   const [contactCatalogForm, setContactCatalogForm] = useState({
@@ -437,13 +440,18 @@ export default function CatalogsManager({
     //  showToast(error.message, "error");
     //  return;
     //}
-
     setShowContactModal(false);
     setEditingContact(null);
     setNewValue("");
     setContactCompanyId("");
     setContactIsPrimary(false);
     setContactCompanySearch("");
+
+    setEditingContactId(null);
+    setContactCompanies([]);
+    setCompanySearchForContact("");
+    setCompanyResultsForContact([]);
+    setSelectedCompanyForContact(null);
 
     setContactCatalogForm({
       full_name: "",
@@ -699,6 +707,39 @@ export default function CatalogsManager({
     }
 
     showToast("Empresa desvinculada correctamente.", "success");
+  }
+
+  async function setPrimaryCompanyForContact(
+    relationId: string,
+    companyId: string,
+  ) {
+    const contactId = editingContact?.id || editingContactId;
+
+    if (!contactId) return;
+
+    const { error: resetError } = await supabase
+      .from("contact_companies")
+      .update({ is_primary: false })
+      .eq("contact_id", contactId);
+
+    if (resetError) {
+      showToast(resetError.message, "error");
+      return;
+    }
+
+    const { error } = await supabase
+      .from("contact_companies")
+      .update({ is_primary: true })
+      .eq("id", relationId);
+
+    if (error) {
+      showToast(error.message, "error");
+      return;
+    }
+
+    await loadContactCompanies(contactId);
+
+    showToast("Empresa principal actualizada.", "success");
   }
 
   async function loadContactCompanies(contactId: string) {
@@ -1332,7 +1373,7 @@ export default function CatalogsManager({
                 setContactCompanySearch("");
 
                 loadCompaniesForContact();
-
+                setContactModalTab("datos");
                 setShowContactModal(true);
                 return;
               }
@@ -1464,6 +1505,7 @@ export default function CatalogsManager({
                             setSelectedCompanyForContact(null);
 
                             loadContactCompanies(item.id);
+                            setContactModalTab("datos");
                             setShowContactModal(true);
                             return;
                           }
@@ -1556,6 +1598,12 @@ export default function CatalogsManager({
                   setContactCompanyId("");
                   setContactIsPrimary(false);
                   setContactCompanySearch("");
+
+                  setEditingContactId(null);
+                  setContactCompanies([]);
+                  setCompanySearchForContact("");
+                  setCompanyResultsForContact([]);
+                  setSelectedCompanyForContact(null);
                 }}
                 className="h-9 w-9 rounded-full text-2xl font-bold text-slate-400 hover:bg-slate-100 hover:text-slate-700"
               >
@@ -1564,6 +1612,30 @@ export default function CatalogsManager({
             </div>
 
             <div className="space-y-5 p-6">
+              {editingContact && (
+                <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+                  {[
+                    { key: "datos", label: "Datos generales" },
+                    { key: "empresas", label: "Empresas" },
+                  ].map((tab) => (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      onClick={() =>
+                        setContactModalTab(tab.key as "datos" | "empresas")
+                      }
+                      className={`rounded-t-xl px-4 py-2 text-sm font-semibold transition ${
+                        contactModalTab === tab.key
+                          ? "bg-[#0540F2] text-white"
+                          : "bg-slate-50 text-slate-600 hover:bg-blue-50 hover:text-[#0540F2]"
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {contactModalTab === "datos" && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="mb-1 block text-sm font-semibold text-slate-700">
@@ -1663,6 +1735,7 @@ export default function CatalogsManager({
                   />
                 </div>
               </div>
+              )}
 
               {!editingContact && (
                 <div className="rounded-2xl border border-blue-100 bg-blue-50 p-4">
@@ -1769,8 +1842,8 @@ export default function CatalogsManager({
                   </div>
                 </label>
               </div>
-              {editingContact && (
-                <div className="rounded-2xl border border-slate-200 bg-white p-4">
+              {editingContact && contactModalTab === "empresas" && (
+  <div className="rounded-2xl border border-slate-200 bg-white p-4">
                   <div className="mb-4">
                     <h4 className="text-base font-bold text-[#0F41A6]">
                       Empresas vinculadas
@@ -1809,9 +1882,17 @@ export default function CatalogsManager({
                           <div className="flex flex-wrap gap-2">
                             <button
                               type="button"
+                              onClick={() =>
+                                setPrimaryCompanyForContact(
+                                  company.relation_id,
+                                  company.company_id,
+                                )
+                              }
                               className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-[#0F41A6]"
                             >
-                              Marcar principal
+                              {company.is_primary
+                                ? "Principal"
+                                : "Marcar principal"}
                             </button>
 
                             <button
@@ -1899,12 +1980,29 @@ export default function CatalogsManager({
                   type="button"
                   onClick={() => {
                     setShowContactModal(false);
+
                     setEditingContact(null);
+                    setEditingContactId(null);
+
+                    setContactCompanies([]);
+
+                    setCompanySearchForContact("");
+                    setCompanyResultsForContact([]);
+                    setSelectedCompanyForContact(null);
+                    setContactCatalogForm({
+                      full_name: "",
+                      email: "",
+                      phone: "",
+                      birthday: "",
+                      position: "",
+                      rfc: "",
+                      active: true,
+                    });
+
                     setContactCompanyId("");
                     setContactIsPrimary(false);
                     setContactCompanySearch("");
                   }}
-                  className="rounded-xl border border-slate-200 px-5 py-2.5 font-semibold text-slate-600 hover:bg-slate-50"
                 >
                   Cancelar
                 </button>
@@ -2711,14 +2809,14 @@ export default function CatalogsManager({
                                   type="button"
                                   onClick={() => toggleContactActive(contact)}
                                   className={`rounded-lg px-3 py-2 text-sm font-semibold ${
-                                    contact.active === false
+                                    contact.relation_active === false
                                       ? "bg-green-50 text-green-600"
                                       : "bg-red-50 text-red-600"
                                   }`}
                                 >
-                                  {contact.active === false
-                                    ? "Activar"
-                                    : "Desactivar"}
+                                  {contact.relation_active === false
+                                    ? "Activar vínculo"
+                                    : "Desvincular"}
                                 </button>
                               </div>
                             </div>
