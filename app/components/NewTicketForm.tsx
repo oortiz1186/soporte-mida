@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { TICKET_PRIORITIES } from "../components/config/ticketOptions";
+import { formatPhone, isValidEmail } from "../utils/inputFormatters";
 
 type Props = {
   onClose: () => void;
@@ -176,6 +177,16 @@ export default function NewTicketForm({
 
     if (!companyName || !contactPerson || !systemContpaqi || !subject) {
       showToast("Completa empresa, contacto, sistema y asunto.", "error");
+      return;
+    }
+
+    if (clientPhone && clientPhone.length !== 10) {
+      showToast("El teléfono debe tener exactamente 10 dígitos.", "error");
+      return;
+    }
+
+    if (!isValidEmail(clientEmail)) {
+      showToast("Ingresa un correo electrónico válido.", "error");
       return;
     }
 
@@ -527,10 +538,18 @@ export default function NewTicketForm({
             <div>
               <label className={labelClass}>Teléfono</label>
               <input
+                type="tel"
+                inputMode="numeric"
+                maxLength={10}
                 className={inputClass}
                 value={clientPhone}
-                onChange={(e) => setClientPhone(e.target.value)}
+                onChange={(e) => setClientPhone(formatPhone(e.target.value))}
+                placeholder="10 dígitos"
               />
+
+              <p className="mt-1 text-xs text-slate-400">
+                Captura solo números, máximo 10 dígitos.
+              </p>
             </div>
 
             <div>
@@ -539,7 +558,8 @@ export default function NewTicketForm({
                 type="email"
                 className={inputClass}
                 value={clientEmail}
-                onChange={(e) => setClientEmail(e.target.value)}
+                onChange={(e) => setClientEmail(e.target.value.trim())}
+                placeholder="correo@empresa.com"
               />
             </div>
 

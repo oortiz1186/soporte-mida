@@ -2,6 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
+import {
+  formatPhone,
+  formatRfc,
+  isValidEmail,
+} from "@/app/utils/inputFormatters";
 
 type CatalogItem = {
   id: string;
@@ -391,6 +396,16 @@ export default function CatalogsManager({
       return;
     }
 
+    if (contactCatalogForm.phone && contactCatalogForm.phone.length !== 10) {
+      showToast("El teléfono debe contener exactamente 10 dígitos.", "error");
+      return;
+    }
+
+    if (!isValidEmail(contactCatalogForm.email)) {
+      showToast("El correo electrónico no es válido.", "error");
+      return;
+    }
+
     const payload = {
       full_name: cleanName,
       email: contactCatalogForm.email.trim() || null,
@@ -503,6 +518,15 @@ export default function CatalogsManager({
     const cleanName = newCompanyForm.name.trim();
 
     if (!cleanName) {
+      if (newCompanyForm.phone && newCompanyForm.phone.length !== 10) {
+        showToast("El teléfono debe contener exactamente 10 dígitos.", "error");
+        return;
+      }
+
+      if (!isValidEmail(newCompanyForm.email)) {
+        showToast("El correo electrónico no es válido.", "error");
+        return;
+      }
       showToast("El nombre de la empresa es obligatorio.", "error");
       return;
     }
@@ -1725,10 +1749,10 @@ export default function CatalogsManager({
                       <input
                         value={contactCatalogForm.phone}
                         onChange={(e) =>
-                          setContactCatalogForm((current) => ({
-                            ...current,
-                            phone: e.target.value,
-                          }))
+                          setContactCatalogForm({
+                            ...contactCatalogForm,
+                            phone: formatPhone(e.target.value),
+                          })
                         }
                         className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
                       />
@@ -1757,10 +1781,10 @@ export default function CatalogsManager({
                       <input
                         value={contactCatalogForm.rfc}
                         onChange={(e) =>
-                          setContactCatalogForm((current) => ({
-                            ...current,
-                            rfc: e.target.value,
-                          }))
+                          setContactCatalogForm({
+                            ...contactCatalogForm,
+                            rfc: formatRfc(e.target.value),
+                          })
                         }
                         className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
                       />
@@ -2129,7 +2153,7 @@ export default function CatalogsManager({
                     onChange={(e) =>
                       setNewCompanyForm((current) => ({
                         ...current,
-                        rfc: e.target.value,
+                        rfc: formatRfc(e.target.value),
                       }))
                     }
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
@@ -2162,7 +2186,7 @@ export default function CatalogsManager({
                     onChange={(e) =>
                       setNewCompanyForm((current) => ({
                         ...current,
-                        phone: e.target.value,
+                        phone: formatPhone(e.target.value),
                       }))
                     }
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
@@ -2391,7 +2415,7 @@ export default function CatalogsManager({
                         onChange={(e) =>
                           setCompanyForm((current) => ({
                             ...current,
-                            rfc: e.target.value,
+                            rfc: formatRfc(e.target.value),
                           }))
                         }
                         className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
@@ -2424,7 +2448,7 @@ export default function CatalogsManager({
                         onChange={(e) =>
                           setCompanyForm((current) => ({
                             ...current,
-                            phone: e.target.value,
+                            phone: formatPhone(e.target.value),
                           }))
                         }
                         className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
@@ -2827,7 +2851,7 @@ export default function CatalogsManager({
                               onChange={(e) =>
                                 setContactForm((current) => ({
                                   ...current,
-                                  phone: e.target.value,
+                                  phone: formatPhone(e.target.value),
                                 }))
                               }
                               className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
@@ -2859,7 +2883,7 @@ export default function CatalogsManager({
                               onChange={(e) =>
                                 setContactForm((current) => ({
                                   ...current,
-                                  rfc: e.target.value,
+                                  rfc: formatRfc(e.target.value),
                                 }))
                               }
                               className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
@@ -2957,7 +2981,7 @@ export default function CatalogsManager({
                                     onChange={(e) =>
                                       setEditingContactForm((current) => ({
                                         ...current,
-                                        phone: e.target.value,
+                                        phone: formatPhone(e.target.value),
                                       }))
                                     }
                                     className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
@@ -2989,7 +3013,7 @@ export default function CatalogsManager({
                                     onChange={(e) =>
                                       setEditingContactForm((current) => ({
                                         ...current,
-                                        rfc: e.target.value,
+                                        rfc: formatRfc(e.target.value),
                                       }))
                                     }
                                     className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
