@@ -1636,105 +1636,105 @@ export default function CatalogsManager({
                 </div>
               )}
               {contactModalTab === "datos" && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="mb-1 block text-sm font-semibold text-slate-700">
-                    Nombre completo *
-                  </label>
-                  <input
-                    value={contactCatalogForm.full_name}
-                    onChange={(e) =>
-                      setContactCatalogForm((current) => ({
-                        ...current,
-                        full_name: e.target.value,
-                      }))
-                    }
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
-                  />
-                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="mb-1 block text-sm font-semibold text-slate-700">
+                      Nombre completo *
+                    </label>
+                    <input
+                      value={contactCatalogForm.full_name}
+                      onChange={(e) =>
+                        setContactCatalogForm((current) => ({
+                          ...current,
+                          full_name: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                    />
+                  </div>
 
-                <div>
-                  <label className="mb-1 block text-sm font-semibold text-slate-700">
-                    Correo
-                  </label>
-                  <input
-                    type="email"
-                    value={contactCatalogForm.email}
-                    onChange={(e) =>
-                      setContactCatalogForm((current) => ({
-                        ...current,
-                        email: e.target.value,
-                      }))
-                    }
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
-                  />
-                </div>
+                  <div>
+                    <label className="mb-1 block text-sm font-semibold text-slate-700">
+                      Correo
+                    </label>
+                    <input
+                      type="email"
+                      value={contactCatalogForm.email}
+                      onChange={(e) =>
+                        setContactCatalogForm((current) => ({
+                          ...current,
+                          email: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                    />
+                  </div>
 
-                <div>
-                  <label className="mb-1 block text-sm font-semibold text-slate-700">
-                    Teléfono
-                  </label>
-                  <input
-                    value={contactCatalogForm.phone}
-                    onChange={(e) =>
-                      setContactCatalogForm((current) => ({
-                        ...current,
-                        phone: e.target.value,
-                      }))
-                    }
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
-                  />
-                </div>
+                  <div>
+                    <label className="mb-1 block text-sm font-semibold text-slate-700">
+                      Teléfono
+                    </label>
+                    <input
+                      value={contactCatalogForm.phone}
+                      onChange={(e) =>
+                        setContactCatalogForm((current) => ({
+                          ...current,
+                          phone: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                    />
+                  </div>
 
-                <div>
-                  <label className="mb-1 block text-sm font-semibold text-slate-700">
-                    Puesto
-                  </label>
-                  <input
-                    value={contactCatalogForm.position}
-                    onChange={(e) =>
-                      setContactCatalogForm((current) => ({
-                        ...current,
-                        position: e.target.value,
-                      }))
-                    }
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
-                  />
-                </div>
+                  <div>
+                    <label className="mb-1 block text-sm font-semibold text-slate-700">
+                      Puesto
+                    </label>
+                    <input
+                      value={contactCatalogForm.position}
+                      onChange={(e) =>
+                        setContactCatalogForm((current) => ({
+                          ...current,
+                          position: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                    />
+                  </div>
 
-                <div>
-                  <label className="mb-1 block text-sm font-semibold text-slate-700">
-                    RFC
-                  </label>
-                  <input
-                    value={contactCatalogForm.rfc}
-                    onChange={(e) =>
-                      setContactCatalogForm((current) => ({
-                        ...current,
-                        rfc: e.target.value,
-                      }))
-                    }
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
-                  />
-                </div>
+                  <div>
+                    <label className="mb-1 block text-sm font-semibold text-slate-700">
+                      RFC
+                    </label>
+                    <input
+                      value={contactCatalogForm.rfc}
+                      onChange={(e) =>
+                        setContactCatalogForm((current) => ({
+                          ...current,
+                          rfc: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                    />
+                  </div>
 
-                <div>
-                  <label className="mb-1 block text-sm font-semibold text-slate-700">
-                    Cumpleaños
-                  </label>
-                  <input
-                    type="date"
-                    value={contactCatalogForm.birthday}
-                    onChange={(e) =>
-                      setContactCatalogForm((current) => ({
-                        ...current,
-                        birthday: e.target.value,
-                      }))
-                    }
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
-                  />
+                  <div>
+                    <label className="mb-1 block text-sm font-semibold text-slate-700">
+                      Cumpleaños
+                    </label>
+                    <input
+                      type="date"
+                      value={contactCatalogForm.birthday}
+                      onChange={(e) =>
+                        setContactCatalogForm((current) => ({
+                          ...current,
+                          birthday: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                    />
+                  </div>
                 </div>
-              </div>
               )}
 
               {!editingContact && (
@@ -1843,7 +1843,7 @@ export default function CatalogsManager({
                 </label>
               </div>
               {editingContact && contactModalTab === "empresas" && (
-  <div className="rounded-2xl border border-slate-200 bg-white p-4">
+                <div className="rounded-2xl border border-slate-200 bg-white p-4">
                   <div className="mb-4">
                     <h4 className="text-base font-bold text-[#0F41A6]">
                       Empresas vinculadas
