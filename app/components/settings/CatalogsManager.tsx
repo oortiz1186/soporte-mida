@@ -310,10 +310,17 @@ export default function CatalogsManager({
       return;
     }
 
-    const { data, error } = await supabase
+    let query = supabase
       .from(catalog.table)
-      .select("id, name, active")
-      .order("name", { ascending: true });
+      .select("id, name, active", { count: "exact" });
+
+    if (cleanSearch) {
+      query = query.ilike("name", `%${cleanSearch}%`);
+    }
+
+    const { data, error, count } = await query
+      .order("name", { ascending: true })
+      .range(from, to);
 
     setLoading(false);
 
@@ -322,6 +329,7 @@ export default function CatalogsManager({
       return;
     }
 
+    setTotalItems(count || 0);
     setItems((data || []) as CatalogItem[]);
   }
 
@@ -1014,12 +1022,12 @@ export default function CatalogsManager({
       ].sort((a, b) => a.full_name.localeCompare(b.full_name)),
     );
 
- setSelectedExistingContactId("");
-setSelectedExistingContact(null);
-setExistingContactSearch("");
-setShowExistingContactResults(false);
+    setSelectedExistingContactId("");
+    setSelectedExistingContact(null);
+    setExistingContactSearch("");
+    setShowExistingContactResults(false);
 
-showToast("Contacto asociado correctamente.", "success");
+    showToast("Contacto asociado correctamente.", "success");
   }
 
   async function addCompanyContact() {
@@ -1775,7 +1783,6 @@ showToast("Contacto asociado correctamente.", "success");
                       />
                     </div>
                   </div>
-                  
 
                   {!editingContact && (
                     <div className="rounded-2xl border border-blue-100 bg-blue-50 p-4">
@@ -1888,8 +1895,6 @@ showToast("Contacto asociado correctamente.", "success");
                   </div>
                 </>
               )}
-
-              
 
               {editingContact && contactModalTab === "empresas" && (
                 <div className="rounded-2xl border border-slate-200 bg-white p-4">
@@ -2608,251 +2613,289 @@ showToast("Contacto asociado correctamente.", "success");
               {companyModalTab === "contactos" && (
                 <section className="border-t border-slate-200 pt-5">
                   <div className="mb-5">
-  <div className="mb-4">
-    <h4 className="font-bold text-[#0F41A6]">Contactos</h4>
-    <p className="text-sm text-slate-500">
-      Personas asociadas a esta empresa.
-    </p>
-  </div>
+                    <div className="mb-4">
+                      <h4 className="font-bold text-[#0F41A6]">Contactos</h4>
+                      <p className="text-sm text-slate-500">
+                        Personas asociadas a esta empresa.
+                      </p>
+                    </div>
 
-  <div className="space-y-4">
-    <div className="rounded-2xl border border-blue-100 bg-blue-50 p-4">
-      <h5 className="mb-3 font-semibold text-[#0F41A6]">
-        Asociar contacto existente
-      </h5>
+                    <div className="space-y-4">
+                      <div className="rounded-2xl border border-blue-100 bg-blue-50 p-4">
+                        <h5 className="mb-3 font-semibold text-[#0F41A6]">
+                          Asociar contacto existente
+                        </h5>
 
-      <div className="flex flex-col gap-3 md:flex-row">
-        <div className="flex-1">
-          <div className="relative w-full">
-  <input
-    type="text"
-    value={existingContactSearch}
-    onChange={(e) => {
-      setExistingContactSearch(e.target.value);
-      setSelectedExistingContact(null);
-      setSelectedExistingContactId("");
-      setShowExistingContactResults(true);
-    }}
-    onFocus={() => setShowExistingContactResults(true)}
-    placeholder="Buscar contacto por nombre, correo, teléfono, RFC o puesto..."
-    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
-  />
+                        <div className="flex flex-col gap-3 md:flex-row">
+                          <div className="flex-1">
+                            <div className="relative w-full">
+                              <input
+                                type="text"
+                                value={existingContactSearch}
+                                onChange={(e) => {
+                                  setExistingContactSearch(e.target.value);
+                                  setSelectedExistingContact(null);
+                                  setSelectedExistingContactId("");
+                                  setShowExistingContactResults(true);
+                                }}
+                                onFocus={() =>
+                                  setShowExistingContactResults(true)
+                                }
+                                placeholder="Buscar contacto por nombre, correo, teléfono, RFC o puesto..."
+                                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                              />
 
-  {existingContactSearch && (
-    <button
-      type="button"
-      onClick={() => {
-        setExistingContactSearch("");
-        setSelectedExistingContact(null);
-        setSelectedExistingContactId("");
-        setShowExistingContactResults(false);
-      }}
-      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-    >
-      ×
-    </button>
-  )}
+                              {existingContactSearch && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setExistingContactSearch("");
+                                    setSelectedExistingContact(null);
+                                    setSelectedExistingContactId("");
+                                    setShowExistingContactResults(false);
+                                  }}
+                                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                                >
+                                  ×
+                                </button>
+                              )}
 
-  {showExistingContactResults &&
-    existingContactSearch.trim().length >= 2 && (
-      <div className="absolute z-50 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg">
-        {allContacts
-          .filter(
-            (contact) =>
-              !companyContacts.some(
-                (companyContact) => companyContact.id === contact.id,
-              ),
-          )
-          .filter((contact) => {
-            const search = existingContactSearch.toLowerCase();
+                              {showExistingContactResults &&
+                                existingContactSearch.trim().length >= 2 && (
+                                  <div className="absolute z-50 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg">
+                                    {allContacts
+                                      .filter(
+                                        (contact) =>
+                                          !companyContacts.some(
+                                            (companyContact) =>
+                                              companyContact.id === contact.id,
+                                          ),
+                                      )
+                                      .filter((contact) => {
+                                        const search =
+                                          existingContactSearch.toLowerCase();
 
-            return (
-              contact.full_name?.toLowerCase().includes(search) ||
-              contact.email?.toLowerCase().includes(search) ||
-              contact.phone?.toLowerCase().includes(search) ||
-              contact.rfc?.toLowerCase().includes(search) ||
-              contact.position?.toLowerCase().includes(search)
-            );
-          })
-          .map((contact) => (
-            <button
-              key={contact.id}
-              type="button"
-              onClick={() => {
-                setSelectedExistingContact(contact);
-                setSelectedExistingContactId(contact.id);
-                setExistingContactSearch(contact.full_name);
-                setShowExistingContactResults(false);
-              }}
-              className="block w-full border-b border-slate-100 px-3 py-2 text-left text-sm hover:bg-blue-50"
-            >
-              <span className="block font-semibold text-slate-700">
-                {contact.full_name}
-              </span>
+                                        return (
+                                          contact.full_name
+                                            ?.toLowerCase()
+                                            .includes(search) ||
+                                          contact.email
+                                            ?.toLowerCase()
+                                            .includes(search) ||
+                                          contact.phone
+                                            ?.toLowerCase()
+                                            .includes(search) ||
+                                          contact.rfc
+                                            ?.toLowerCase()
+                                            .includes(search) ||
+                                          contact.position
+                                            ?.toLowerCase()
+                                            .includes(search)
+                                        );
+                                      })
+                                      .map((contact) => (
+                                        <button
+                                          key={contact.id}
+                                          type="button"
+                                          onClick={() => {
+                                            setSelectedExistingContact(contact);
+                                            setSelectedExistingContactId(
+                                              contact.id,
+                                            );
+                                            setExistingContactSearch(
+                                              contact.full_name,
+                                            );
+                                            setShowExistingContactResults(
+                                              false,
+                                            );
+                                          }}
+                                          className="block w-full border-b border-slate-100 px-3 py-2 text-left text-sm hover:bg-blue-50"
+                                        >
+                                          <span className="block font-semibold text-slate-700">
+                                            {contact.full_name}
+                                          </span>
 
-              <span className="block text-xs text-slate-400">
-                {[contact.position, contact.email, contact.phone, contact.rfc]
-                  .filter(Boolean)
-                  .join(" · ") || "Sin datos adicionales"}
-              </span>
-            </button>
-          ))}
+                                          <span className="block text-xs text-slate-400">
+                                            {[
+                                              contact.position,
+                                              contact.email,
+                                              contact.phone,
+                                              contact.rfc,
+                                            ]
+                                              .filter(Boolean)
+                                              .join(" · ") ||
+                                              "Sin datos adicionales"}
+                                          </span>
+                                        </button>
+                                      ))}
 
-        {allContacts
-          .filter(
-            (contact) =>
-              !companyContacts.some(
-                (companyContact) => companyContact.id === contact.id,
-              ),
-          )
-          .filter((contact) => {
-            const search = existingContactSearch.toLowerCase();
+                                    {allContacts
+                                      .filter(
+                                        (contact) =>
+                                          !companyContacts.some(
+                                            (companyContact) =>
+                                              companyContact.id === contact.id,
+                                          ),
+                                      )
+                                      .filter((contact) => {
+                                        const search =
+                                          existingContactSearch.toLowerCase();
 
-            return (
-              contact.full_name?.toLowerCase().includes(search) ||
-              contact.email?.toLowerCase().includes(search) ||
-              contact.phone?.toLowerCase().includes(search) ||
-              contact.rfc?.toLowerCase().includes(search) ||
-              contact.position?.toLowerCase().includes(search)
-            );
-          }).length === 0 && (
-          <div className="px-3 py-2 text-sm text-slate-500">
-            No se encontraron contactos disponibles.
-          </div>
-        )}
-      </div>
-    )}
-</div>
-        </div>
+                                        return (
+                                          contact.full_name
+                                            ?.toLowerCase()
+                                            .includes(search) ||
+                                          contact.email
+                                            ?.toLowerCase()
+                                            .includes(search) ||
+                                          contact.phone
+                                            ?.toLowerCase()
+                                            .includes(search) ||
+                                          contact.rfc
+                                            ?.toLowerCase()
+                                            .includes(search) ||
+                                          contact.position
+                                            ?.toLowerCase()
+                                            .includes(search)
+                                        );
+                                      }).length === 0 && (
+                                      <div className="px-3 py-2 text-sm text-slate-500">
+                                        No se encontraron contactos disponibles.
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
+                            </div>
+                          </div>
 
-        <button
-          type="button"
-          onClick={associateExistingContact}
-          disabled={!selectedExistingContactId}
-          className="rounded-xl bg-[#0540F2] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0F41A6] disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          Asociar
-        </button>
-      </div>
-    </div>
+                          <button
+                            type="button"
+                            onClick={associateExistingContact}
+                            disabled={!selectedExistingContactId}
+                            className="rounded-xl bg-[#0540F2] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0F41A6] disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            Asociar
+                          </button>
+                        </div>
+                      </div>
 
-    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-      <h5 className="mb-3 font-semibold text-slate-700">
-        Agregar contacto nuevo
-      </h5>
+                      <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                        <h5 className="mb-3 font-semibold text-slate-700">
+                          Agregar contacto nuevo
+                        </h5>
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        <div>
-          <label className="mb-1 block text-xs font-semibold text-slate-600">
-            Nombre *
-          </label>
-          <input
-            value={contactForm.full_name}
-            onChange={(e) =>
-              setContactForm((current) => ({
-                ...current,
-                full_name: e.target.value,
-              }))
-            }
-            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
-          />
-        </div>
+                        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                          <div>
+                            <label className="mb-1 block text-xs font-semibold text-slate-600">
+                              Nombre *
+                            </label>
+                            <input
+                              value={contactForm.full_name}
+                              onChange={(e) =>
+                                setContactForm((current) => ({
+                                  ...current,
+                                  full_name: e.target.value,
+                                }))
+                              }
+                              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                            />
+                          </div>
 
-        <div>
-          <label className="mb-1 block text-xs font-semibold text-slate-600">
-            Correo
-          </label>
-          <input
-            type="email"
-            value={contactForm.email}
-            onChange={(e) =>
-              setContactForm((current) => ({
-                ...current,
-                email: e.target.value,
-              }))
-            }
-            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
-          />
-        </div>
+                          <div>
+                            <label className="mb-1 block text-xs font-semibold text-slate-600">
+                              Correo
+                            </label>
+                            <input
+                              type="email"
+                              value={contactForm.email}
+                              onChange={(e) =>
+                                setContactForm((current) => ({
+                                  ...current,
+                                  email: e.target.value,
+                                }))
+                              }
+                              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                            />
+                          </div>
 
-        <div>
-          <label className="mb-1 block text-xs font-semibold text-slate-600">
-            Teléfono
-          </label>
-          <input
-            value={contactForm.phone}
-            onChange={(e) =>
-              setContactForm((current) => ({
-                ...current,
-                phone: e.target.value,
-              }))
-            }
-            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
-          />
-        </div>
+                          <div>
+                            <label className="mb-1 block text-xs font-semibold text-slate-600">
+                              Teléfono
+                            </label>
+                            <input
+                              value={contactForm.phone}
+                              onChange={(e) =>
+                                setContactForm((current) => ({
+                                  ...current,
+                                  phone: e.target.value,
+                                }))
+                              }
+                              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                            />
+                          </div>
 
-        <div>
-          <label className="mb-1 block text-xs font-semibold text-slate-600">
-            Puesto
-          </label>
-          <input
-            value={contactForm.position}
-            onChange={(e) =>
-              setContactForm((current) => ({
-                ...current,
-                position: e.target.value,
-              }))
-            }
-            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
-          />
-        </div>
+                          <div>
+                            <label className="mb-1 block text-xs font-semibold text-slate-600">
+                              Puesto
+                            </label>
+                            <input
+                              value={contactForm.position}
+                              onChange={(e) =>
+                                setContactForm((current) => ({
+                                  ...current,
+                                  position: e.target.value,
+                                }))
+                              }
+                              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                            />
+                          </div>
 
-        <div>
-          <label className="mb-1 block text-xs font-semibold text-slate-600">
-            RFC
-          </label>
-          <input
-            value={contactForm.rfc}
-            onChange={(e) =>
-              setContactForm((current) => ({
-                ...current,
-                rfc: e.target.value,
-              }))
-            }
-            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
-          />
-        </div>
+                          <div>
+                            <label className="mb-1 block text-xs font-semibold text-slate-600">
+                              RFC
+                            </label>
+                            <input
+                              value={contactForm.rfc}
+                              onChange={(e) =>
+                                setContactForm((current) => ({
+                                  ...current,
+                                  rfc: e.target.value,
+                                }))
+                              }
+                              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                            />
+                          </div>
 
-        <div>
-          <label className="mb-1 block text-xs font-semibold text-slate-600">
-            Cumpleaños
-          </label>
-          <input
-            type="date"
-            value={contactForm.birthday}
-            onChange={(e) =>
-              setContactForm((current) => ({
-                ...current,
-                birthday: e.target.value,
-              }))
-            }
-            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
-          />
-        </div>
-      </div>
+                          <div>
+                            <label className="mb-1 block text-xs font-semibold text-slate-600">
+                              Cumpleaños
+                            </label>
+                            <input
+                              type="date"
+                              value={contactForm.birthday}
+                              onChange={(e) =>
+                                setContactForm((current) => ({
+                                  ...current,
+                                  birthday: e.target.value,
+                                }))
+                              }
+                              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-[#0540F2]"
+                            />
+                          </div>
+                        </div>
 
-      <div className="mt-4 flex justify-end">
-        <button
-          type="button"
-          onClick={addCompanyContact}
-          className="rounded-xl bg-[#0540F2] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0F41A6]"
-        >
-          Agregar contacto
-        </button>
-      </div>
-    </div>
-  </div>
-</div>
+                        <div className="mt-4 flex justify-end">
+                          <button
+                            type="button"
+                            onClick={addCompanyContact}
+                            className="rounded-xl bg-[#0540F2] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0F41A6]"
+                          >
+                            Agregar contacto
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
 
                   {loadingContacts ? (
                     <p className="text-sm text-slate-500">
