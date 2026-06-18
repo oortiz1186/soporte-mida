@@ -16,8 +16,12 @@ export default function ResetPasswordPage() {
     e.preventDefault();
     setMensaje("");
 
-    if (password.length < 6) {
-      setMensaje("La contraseña debe tener al menos 6 caracteres.");
+    const passwordRegex = /^(?=.*[A-Z])(?=.*\d).{8,}$/;
+
+    if (!passwordRegex.test(password)) {
+      setMensaje(
+        "La contraseña debe tener mínimo 8 caracteres, una mayúscula y un número.",
+      );
       return;
     }
 
@@ -87,6 +91,9 @@ export default function ResetPasswordPage() {
               {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
           </div>
+          <p className="mt-1 text-xs text-slate-500">
+            Mínimo 8 caracteres, una mayúscula y un número.
+          </p>
 
           <div className="relative">
             <input

@@ -77,7 +77,7 @@ export default function Sidebar({
         className={`
     fixed md:static
     top-0 left-0 z-50
-    ${isCollapsed ? "md:w-0 md:border-r-0" : "w-64 md:w-64"}
+    ${isCollapsed ? "md:w-20" : "w-64 md:w-64"}
     min-h-screen
     bg-white border-r border-gray-200
     flex flex-col
@@ -214,6 +214,21 @@ export default function Sidebar({
             );
           })}
         </nav>
+
+        <div className="hidden md:flex border-t border-gray-200 p-4 justify-end">
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-gray-200 bg-white text-[#0F41A6] shadow-sm hover:bg-blue-50 transition"
+            title={isCollapsed ? "Mostrar sidebar" : "Ocultar sidebar"}
+          >
+            {isCollapsed ? (
+              <PanelLeftOpen size={22} />
+            ) : (
+              <PanelLeftClose size={22} />
+            )}
+          </button>
+        </div>
       </aside>
     </>
   );

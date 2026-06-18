@@ -1,6 +1,5 @@
 "use client";
 import { infoEmpresa } from "../config/empresa";
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 
 type TopbarProps = {
   activeSection: string;
@@ -33,18 +32,7 @@ export default function Topbar({
   return (
     <header className="sticky top-0 z-40 h-16 bg-white border-b border-gray-200 flex items-center justify-between px-4 md:px-6">
       <div className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={onToggleSidebar}
-          className="hidden md:inline-flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200 bg-white text-[#0F41A6] shadow-sm hover:bg-blue-50"
-          title={isSidebarCollapsed ? "Mostrar menú" : "Ocultar menú"}
-        >
-          {isSidebarCollapsed ? (
-            <PanelLeftOpen size={20} />
-          ) : (
-            <PanelLeftClose size={20} />
-          )}
-        </button>
+        
         <button
           type="button"
           onClick={onMenuClick}
