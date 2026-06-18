@@ -899,13 +899,6 @@ Gracias por contactar a Soporte MIDA.
           <div className="flex flex-col md:flex-row gap-3 justify-end">
             <button
               type="button"
-              onClick={onClose}
-              className="bg-white text-[#0F41A6] border border-[#618FCE]/40 hover:bg-[#F2F2F2] px-5 py-3 rounded-lg font-semibold transition"
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
               onClick={guardarCambios}
               disabled={saving}
               className="bg-[#0540F2] hover:bg-[#0F41A6] text-white px-5 py-3 rounded-lg font-semibold transition disabled:opacity-60"
@@ -928,6 +921,13 @@ Gracias por contactar a Soporte MIDA.
               className="bg-green-600 hover:bg-green-700 text-white px-5 py-3 rounded-lg font-semibold transition disabled:opacity-60"
             >
               Cerrar ticket
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="bg-white text-[#0F41A6] border border-[#618FCE]/40 hover:bg-[#F2F2F2] px-5 py-3 rounded-lg font-semibold transition"
+            >
+              Cancelar
             </button>
           </div>
         </div>
