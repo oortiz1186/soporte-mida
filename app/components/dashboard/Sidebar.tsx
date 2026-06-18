@@ -138,26 +138,25 @@ export default function Sidebar({
             </div>
           </div>
         )}
-        x
-        
-          <nav className={`flex-1 p-4 space-y-2 ${isCollapsed ? "px-3" : ""}`}>
-            {visibleMenuItems.map((item) => {
-              const hasChildren = "children" in item && item.children;
-              const Icon = item.icon;
-              const isConfigActive =
-                item.key === "configuracion" &&
-                (activeSection === "catalogos" || activeSection === "sistema");
 
-              const isActive = activeSection === item.key || isConfigActive;
+        <nav className={`flex-1 p-4 space-y-2 ${isCollapsed ? "px-3" : ""}`}>
+          {visibleMenuItems.map((item) => {
+            const hasChildren = "children" in item && item.children;
+            const Icon = item.icon;
+            const isConfigActive =
+              item.key === "configuracion" &&
+              (activeSection === "catalogos" || activeSection === "sistema");
 
-              if (isCollapsed) {
-                if (hasChildren) {
-                  return (
-                    <div key={item.key} className="space-y-2">
+            const isActive = activeSection === item.key || isConfigActive;
+
+            if (isCollapsed) {
+              if (hasChildren) {
+                return (
+                  <div key={item.key} className="space-y-2">
+                    <div className="relative group">
                       <button
                         type="button"
                         onClick={() => onSectionChange("catalogos")}
-                        title="Catálogos"
                         className={`flex h-11 w-full items-center justify-center rounded-xl transition ${
                           activeSection === "catalogos"
                             ? "bg-[#0540F2] text-white shadow"
@@ -167,10 +166,15 @@ export default function Sidebar({
                         <Tags size={21} />
                       </button>
 
+                      <div className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
+                        Catálogos
+                      </div>
+                    </div>
+
+                    <div className="relative group">
                       <button
                         type="button"
                         onClick={() => onSectionChange("sistema")}
-                        title="Sistema"
                         className={`flex h-11 w-full items-center justify-center rounded-xl transition ${
                           activeSection === "sistema"
                             ? "bg-[#0540F2] text-white shadow"
@@ -179,16 +183,20 @@ export default function Sidebar({
                       >
                         <Settings size={21} />
                       </button>
-                    </div>
-                  );
-                }
 
-                return (
+                      <div className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
+                        Sistema
+                      </div>
+                    </div>
+                  </div>
+                );
+              }
+
+              return (
+                <div key={item.key} className="relative group">
                   <button
-                    key={item.key}
                     type="button"
                     onClick={() => onSectionChange(item.key)}
-                    title={item.label}
                     className={`flex h-11 w-full items-center justify-center rounded-xl transition ${
                       isActive
                         ? "bg-[#0540F2] text-white shadow"
@@ -197,18 +205,23 @@ export default function Sidebar({
                   >
                     <Icon size={21} />
                   </button>
-                );
-              }
 
-              if (hasChildren) {
-                return (
-                  <div key={item.key} className="space-y-1">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setOpenMenu(openMenu === item.key ? null : item.key)
-                      }
-                      className={`
+                  <div className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
+                    {item.label}
+                  </div>
+                </div>
+              );
+            }
+
+            if (hasChildren) {
+              return (
+                <div key={item.key} className="space-y-1">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setOpenMenu(openMenu === item.key ? null : item.key)
+                    }
+                    className={`
                       w-full text-left
                       px-4 py-3
                       rounded-xl
@@ -221,22 +234,22 @@ export default function Sidebar({
                           : "text-gray-600 hover:bg-blue-50 hover:text-[#0540F2]"
                       }
                     `}
-                    >
-                      <span>{item.label}</span>
-                      <span>{openMenu === item.key ? "▾" : "▸"}</span>
-                    </button>
+                  >
+                    <span>{item.label}</span>
+                    <span>{openMenu === item.key ? "▾" : "▸"}</span>
+                  </button>
 
-                    {openMenu === item.key && (
-                      <div className="ml-3 space-y-1 border-l border-blue-100 pl-3">
-                        {item.children.map((child) => {
-                          const isChildActive = activeSection === child.key;
+                  {openMenu === item.key && (
+                    <div className="ml-3 space-y-1 border-l border-blue-100 pl-3">
+                      {item.children.map((child) => {
+                        const isChildActive = activeSection === child.key;
 
-                          return (
-                            <button
-                              key={child.key}
-                              type="button"
-                              onClick={() => onSectionChange(child.key)}
-                              className={`
+                        return (
+                          <button
+                            key={child.key}
+                            type="button"
+                            onClick={() => onSectionChange(child.key)}
+                            className={`
                               w-full text-left
                               px-4 py-2.5
                               rounded-lg
@@ -249,24 +262,24 @@ export default function Sidebar({
                                   : "text-gray-500 hover:bg-blue-50 hover:text-[#0540F2]"
                               }
                             `}
-                            >
-                              {child.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                );
-              }
+                          >
+                            {child.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            }
 
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => onSectionChange(item.key)}
-                  title={item.label}
-                  className={`
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => onSectionChange(item.key)}
+                title={item.label}
+                className={`
                   w-full text-left
                   px-4 py-3
                   rounded-xl
@@ -278,14 +291,16 @@ export default function Sidebar({
                       : "text-gray-600 hover:bg-blue-50 hover:text-[#0540F2]"
                   }
                 `}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </nav>
-      
-        <div className="hidden md:flex mt-auto border-t border-gray-200 p-4 justify-end">
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div
+          className={`hidden md:flex mt-auto border-t border-gray-200 p-4 ${isCollapsed ? "justify-center" : "justify-end"}`}
+        >
           <button
             type="button"
             onClick={onToggleCollapse}
