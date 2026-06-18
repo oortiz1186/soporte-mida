@@ -89,6 +89,7 @@ export default function Sidebar({
     ${isCollapsed ? "md:w-20" : "w-64 md:w-64"}
     min-h-screen
     bg-white border-r border-gray-200
+    ${isCollapsed ? "overflow-visible" : "overflow-hidden"}
     flex flex-col
     overflow-hidden
     transform transition-all duration-300
