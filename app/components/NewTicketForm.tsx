@@ -3,7 +3,11 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { TICKET_PRIORITIES } from "../components/config/ticketOptions";
-import { formatPhone, isValidEmail } from "../utils/inputFormatters";
+import {
+  formatPhone,
+  isValidEmail,
+  normalizeText,
+} from "../utils/inputFormatters";
 
 type Props = {
   onClose: () => void;
@@ -175,7 +179,18 @@ export default function NewTicketForm({
   async function guardarTicket(e: React.FormEvent) {
     e.preventDefault();
 
-    if (!companyName || !contactPerson || !systemContpaqi || !subject) {
+    const cleanCompanyName = normalizeText(companyName);
+    const cleanContactPerson = normalizeText(contactPerson);
+    const cleanSystemContpaqi = normalizeText(systemContpaqi);
+    const cleanSubject = normalizeText(subject, 150);
+    const cleanDescription = normalizeText(description, 2000);
+
+    if (
+      !cleanCompanyName ||
+      !cleanContactPerson ||
+      !cleanSystemContpaqi ||
+      !cleanSubject
+    ) {
       showToast("Completa empresa, contacto, sistema y asunto.", "error");
       return;
     }
@@ -217,13 +232,13 @@ export default function NewTicketForm({
                 company.name.toLowerCase() === companyName.trim().toLowerCase(),
             )?.id || null,
           contact_id: selectedContactId || null,
-          company_name: companyName.trim(),
-          client_name: contactPerson.trim(),
+          company_name: cleanCompanyName,
+          client_name: cleanContactPerson,
           client_phone: clientPhone.trim() || null,
-          contact_person: contactPerson.trim(),
-          system_contpaqi: systemContpaqi.trim(),
-          subject: subject.trim(),
-          description: description.trim() || subject.trim(),
+          contact_person: cleanContactPerson,
+          system_contpaqi: cleanSystemContpaqi,
+          subject: cleanSubject,
+          description: cleanDescription || cleanSubject,
           contact_channel: contactChannel,
           priority,
           status_id: 1,
@@ -270,11 +285,11 @@ export default function NewTicketForm({
           type: "created",
           email: clientEmail.trim(),
           ticketNumber: createdTicket?.ticket_number || createdTicket?.id,
-          companyName: companyName.trim(),
-          contactName: contactPerson.trim(),
-          subject: subject.trim(),
-          description: description.trim() || subject.trim(),
-          system: systemContpaqi.trim(),
+          companyName: cleanCompanyName,
+          contactName: cleanContactPerson,
+          subject: cleanSubject,
+          description: cleanDescription || cleanSubject,
+          system: cleanSystemContpaqi,
           priority,
           advisorName: advisorName || "Asesor MIDA",
           advisorEmail: advisorEmail || "",

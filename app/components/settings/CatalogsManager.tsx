@@ -6,6 +6,7 @@ import {
   formatPhone,
   formatRfc,
   isValidEmail,
+  normalizeText,
 } from "@/app/utils/inputFormatters";
 
 type CatalogItem = {
@@ -389,8 +390,7 @@ export default function CatalogsManager({
   }
 
   async function saveContactCatalog() {
-    const cleanName = contactCatalogForm.full_name.trim();
-
+    const cleanName = normalizeText(contactCatalogForm.full_name, 120);
     if (!cleanName) {
       showToast("El nombre del contacto es obligatorio.", "error");
       return;
@@ -408,10 +408,9 @@ export default function CatalogsManager({
 
     const payload = {
       full_name: cleanName,
-      email: contactCatalogForm.email.trim() || null,
+      email: normalizeText(contactCatalogForm.email) || null,
       phone: contactCatalogForm.phone.trim() || null,
-      birthday: contactCatalogForm.birthday || null,
-      position: contactCatalogForm.position.trim() || null,
+      position: normalizeText(contactCatalogForm.position, 100) || null,
       rfc: contactCatalogForm.rfc.trim() || null,
       active: contactCatalogForm.active,
       updated_at: new Date().toISOString(),
@@ -515,19 +514,20 @@ export default function CatalogsManager({
   }
 
   async function addCompanyAdvanced() {
-    const cleanName = newCompanyForm.name.trim();
+    const cleanName = normalizeText(newCompanyForm.name, 150);
 
     if (!cleanName) {
-      if (newCompanyForm.phone && newCompanyForm.phone.length !== 10) {
-        showToast("El teléfono debe contener exactamente 10 dígitos.", "error");
-        return;
-      }
-
-      if (!isValidEmail(newCompanyForm.email)) {
-        showToast("El correo electrónico no es válido.", "error");
-        return;
-      }
       showToast("El nombre de la empresa es obligatorio.", "error");
+      return;
+    }
+
+    if (newCompanyForm.phone && newCompanyForm.phone.length !== 10) {
+      showToast("El teléfono debe contener exactamente 10 dígitos.", "error");
+      return;
+    }
+
+    if (!isValidEmail(newCompanyForm.email)) {
+      showToast("El correo electrónico no es válido.", "error");
       return;
     }
 
@@ -546,11 +546,11 @@ export default function CatalogsManager({
       name: cleanName,
       active: true,
       rfc: newCompanyForm.rfc.trim() || null,
-      email: newCompanyForm.email.trim() || null,
+      email: normalizeText(newCompanyForm.email) || null,
       phone: newCompanyForm.phone.trim() || null,
       parent_company_id: selectedParentCompanyId || null,
-      address: newCompanyForm.address.trim() || null,
-      notes: newCompanyForm.notes.trim() || null,
+      address: normalizeText(newCompanyForm.address, 300) || null,
+      notes: normalizeText(newCompanyForm.notes, 1000) || null,
     });
 
     if (error) {
