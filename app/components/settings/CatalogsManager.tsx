@@ -340,7 +340,10 @@ export default function CatalogsManager({
   }
 
   async function addItem() {
-    const cleanValue = newValue.trim();
+    const cleanValue = normalizeText(
+  newValue,
+  120,
+);
 
     if (!cleanValue) {
       showToast("Escribe un valor válido.", "error");
