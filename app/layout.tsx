@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   title: "Soporte MIDA",
   description: "MIDA",
   icons: {
-     icon: "/api/favicon",
+     icon: "/icon.svg",
   },
 };
 
