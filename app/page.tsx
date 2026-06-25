@@ -307,7 +307,15 @@ export default function HomePage() {
 
     await cargarAsesores();
 
-    showToast("Asesor actualizado correctamente.", "success");
+    if (result.userCreated && result.tempPassword) {
+      setCredentialsModal({
+        name: advisor.name,
+        email: result.email,
+        tempPassword: result.tempPassword,
+      });
+    } else {
+      showToast("Asesor actualizado correctamente.", "success");
+    }
   }
 
   function resetAdvisorPassword(advisorToReset: Advisor) {
