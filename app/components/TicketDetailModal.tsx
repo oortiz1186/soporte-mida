@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import TicketAttachments from "./TicketAttachments";
-import Toast from "../components/Toast";
 
 type Ticket = {
   id: string;
@@ -85,6 +84,11 @@ export default function TicketDetailModal({
   const [cause, setCause] = useState(ticket.cause || "");
   const [solution, setSolution] = useState(ticket.solution || "");
   const [observations, setObservations] = useState(ticket.observations || "");
+  const [clientEmail1, setClientEmail1] = useState(
+    ticket.client_email_1 || ticket.client_email || "",
+  );
+  const [clientEmail2, setClientEmail2] = useState(ticket.client_email_2 || "");
+  const [clientEmail3, setClientEmail3] = useState(ticket.client_email_3 || "");
   const [statusId, setStatusId] = useState(ticket.status_id || 1);
   const [saving, setSaving] = useState(false);
   const [assignedUserId, setAssignedUserId] = useState(ticket.user_id || "");
@@ -115,8 +119,30 @@ export default function TicketDetailModal({
     };
   }, [onClose]);
 
+  function validarListaCorreos(valor?: string | null) {
+    if (!valor || !valor.trim()) return true;
+
+    const correos = valor
+      .split(";")
+      .map((correo) => correo.trim())
+      .filter(Boolean);
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    return correos.every((correo) => emailRegex.test(correo));
+  }
+
   async function guardarCambios() {
     setSaving(true);
+    if (
+      !validarListaCorreos(clientEmail1) ||
+      !validarListaCorreos(clientEmail2) ||
+      !validarListaCorreos(clientEmail3)
+    ) {
+      setSaving(false);
+      showToast("Uno o más correos electrónicos no son válidos.", "error");
+      return;
+    }
 
     const selectedAdvisor =
       advisorRole === "admin"
@@ -140,6 +166,10 @@ export default function TicketDetailModal({
         solution: solution.trim() || null,
         observations: observations.trim() || null,
         status_id: statusId,
+        client_email: clientEmail1.trim() || null,
+        client_email_1: clientEmail1.trim() || null,
+        client_email_2: clientEmail2.trim() || null,
+        client_email_3: clientEmail3.trim() || null,
         user_id: finalUserId,
         assigned_by: finalAdvisorName,
         closed_at: statusId === 3 ? new Date().toISOString() : null,
@@ -184,7 +214,7 @@ export default function TicketDetailModal({
           user_id: advisorUserId || null,
         },
       ]);
-      if (ticket.client_email) {
+      if (clientEmail1 || clientEmail2 || clientEmail3) {
         await fetch("/api/tickets/send-email", {
           method: "POST",
           headers: {
@@ -192,7 +222,10 @@ export default function TicketDetailModal({
           },
           body: JSON.stringify({
             type: "status",
-            email: ticket.client_email,
+            email: clientEmail1,
+            email1: clientEmail1,
+            email2: clientEmail2,
+            email3: clientEmail3,
             ticketNumber: ticket.ticket_number || ticket.id,
             companyName: ticket.company_name || "",
             contactName:
@@ -302,7 +335,7 @@ export default function TicketDetailModal({
       },
     ]);
 
-    if (ticket.client_email) {
+    if (clientEmail1 || clientEmail2 || clientEmail3) {
       await fetch("/api/tickets/send-email", {
         method: "POST",
         headers: {
@@ -310,7 +343,10 @@ export default function TicketDetailModal({
         },
         body: JSON.stringify({
           type: "closed",
-          email: ticket.client_email,
+          email: clientEmail1,
+          email1: clientEmail1,
+          email2: clientEmail2,
+          email3: clientEmail3,
           ticketNumber: ticket.ticket_number || ticket.id,
           companyName: ticket.company_name || "",
           contactName: ticket.contact_person || ticket.client_name || "cliente",
@@ -371,20 +407,6 @@ export default function TicketDetailModal({
     cargarActividades();
   }, [ticket.id]);
 
-  useEffect(() => {
-    window.history.pushState({ modalOpen: true }, "", window.location.href);
-
-    const handleBackButton = () => {
-      onClose();
-    };
-
-    window.addEventListener("popstate", handleBackButton);
-
-    return () => {
-      window.removeEventListener("popstate", handleBackButton);
-    };
-  }, [onClose]);
-
   async function agregarComentario() {
     if (!newComment.trim()) {
       alert("Escribe un comentario.");
@@ -421,7 +443,7 @@ export default function TicketDetailModal({
       },
     ]);
 
-    if (ticket.client_email) {
+    if (clientEmail1 || clientEmail2 || clientEmail3) {
       await fetch("/api/tickets/send-email", {
         method: "POST",
         headers: {
@@ -429,7 +451,10 @@ export default function TicketDetailModal({
         },
         body: JSON.stringify({
           type: "comment",
-          email: ticket.client_email,
+          email: clientEmail1,
+          email1: clientEmail1,
+          email2: clientEmail2,
+          email3: clientEmail3,
           ticketNumber: ticket.ticket_number || ticket.id,
           companyName: ticket.company_name || "",
           contactName: ticket.contact_person || ticket.client_name || "cliente",
@@ -628,26 +653,26 @@ Gracias por contactar a Soporte MIDA.
                 <span className="font-semibold">Teléfono:</span>{" "}
                 {ticket.client_phone || "-"}
               </p>
-              <p>
-                <div className="md:col-span-2 rounded-lg border border-[#618FCE]/20 bg-slate-50 p-3">
-                  <p className="font-semibold mb-2">Correos registrados</p>
 
-                  <p>
-                    <span className="font-semibold">Correo 1:</span>{" "}
-                    {ticket.client_email_1 || ticket.client_email || "-"}
-                  </p>
+              <div className="md:col-span-2 rounded-lg border border-[#618FCE]/20 bg-slate-50 p-3">
+                <p className="font-semibold mb-2">Correos registrados</p>
 
-                  <p>
-                    <span className="font-semibold">Correo 2:</span>{" "}
-                    {ticket.client_email_2 || "-"}
-                  </p>
+                <p>
+                  <span className="font-semibold">Correo 1:</span>{" "}
+                  {ticket.client_email_1 || ticket.client_email || "-"}
+                </p>
 
-                  <p>
-                    <span className="font-semibold">Correo 3:</span>{" "}
-                    {ticket.client_email_3 || "-"}
-                  </p>
-                </div>
-              </p>
+                <p>
+                  <span className="font-semibold">Correo 2:</span>{" "}
+                  {ticket.client_email_2 || "-"}
+                </p>
+
+                <p>
+                  <span className="font-semibold">Correo 3:</span>{" "}
+                  {ticket.client_email_3 || "-"}
+                </p>
+              </div>
+
               <p>
                 <span className="font-semibold">Sistema:</span>{" "}
                 {ticket.system_contpaqi || "-"}
@@ -712,7 +737,6 @@ Gracias por contactar a Soporte MIDA.
 
           <section className="bg-white rounded-xl p-4 border border-[#618FCE]/20">
             <h3 className="font-bold mb-3">Seguimiento</h3>
-
             {advisorRole === "admin" && (
               <div>
                 <label className="block text-sm font-semibold mb-1">
@@ -746,7 +770,42 @@ Gracias por contactar a Soporte MIDA.
                 </select>
               </div>
             )}
-
+            <div>
+              <label className="block text-sm font-semibold mb-1">
+                Correo 1
+              </label>
+              <input
+                type="text"
+                value={clientEmail1}
+                onChange={(e) => setClientEmail1(e.target.value)}
+                placeholder="correo1@empresa.com; correo2@empresa.com"
+                className="w-full border border-[#618FCE]/40 rounded-lg p-3 bg-white outline-none focus:ring-2 focus:ring-[#0540F2]"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold mb-1">
+                Correo 2
+              </label>
+              <input
+                type="text"
+                value={clientEmail2}
+                onChange={(e) => setClientEmail2(e.target.value)}
+                placeholder="correo3@empresa.com; correo4@empresa.com"
+                className="w-full border border-[#618FCE]/40 rounded-lg p-3 bg-white outline-none focus:ring-2 focus:ring-[#0540F2]"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold mb-1">
+                Correo 3
+              </label>
+              <input
+                type="text"
+                value={clientEmail3}
+                onChange={(e) => setClientEmail3(e.target.value)}
+                placeholder="correo5@empresa.com; correo6@empresa.com"
+                className="w-full border border-[#618FCE]/40 rounded-lg p-3 bg-white outline-none focus:ring-2 focus:ring-[#0540F2]"
+              />
+            </div>
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-semibold mb-1">

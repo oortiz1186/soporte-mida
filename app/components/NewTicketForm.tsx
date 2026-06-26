@@ -3,11 +3,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { TICKET_PRIORITIES } from "../components/config/ticketOptions";
-import {
-  formatPhone,
-  isValidEmail,
-  normalizeText,
-} from "../utils/inputFormatters";
+import { formatPhone, normalizeText } from "../utils/inputFormatters";
 
 type Props = {
   onClose: () => void;
@@ -69,6 +65,8 @@ export default function NewTicketForm({
   const [description, setDescription] = useState("");
   const [contactChannel, setContactChannel] = useState("");
   const [clientEmail, setClientEmail] = useState("");
+  const [clientEmail2, setClientEmail2] = useState("");
+  const [clientEmail3, setClientEmail3] = useState("");
   const [priority, setPriority] = useState("Media");
   const [saving, setSaving] = useState(false);
   const [loadingCatalogs, setLoadingCatalogs] = useState(true);
@@ -88,10 +86,6 @@ export default function NewTicketForm({
   const [openCatalog, setOpenCatalog] = useState<
     "company" | "system" | "channel" | null
   >(null);
-
-  useEffect(() => {
-    cargarCatalogos();
-  }, []);
 
   async function cargarCatalogos() {
     setLoadingCatalogs(true);
@@ -179,6 +173,23 @@ export default function NewTicketForm({
     showToast("Valor agregado al catálogo.", "success");
   }
 
+  useEffect(() => {
+    void cargarCatalogos();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  function validarListaCorreos(valor?: string | null) {
+    if (!valor || !valor.trim()) return true;
+
+    const correos = valor
+      .split(";")
+      .map((correo) => correo.trim())
+      .filter(Boolean);
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    return correos.every((correo) => emailRegex.test(correo));
+  }
+
   async function guardarTicket(e: React.FormEvent) {
     e.preventDefault();
 
@@ -203,8 +214,12 @@ export default function NewTicketForm({
       return;
     }
 
-    if (!isValidEmail(clientEmail)) {
-      showToast("Ingresa un correo electrónico válido.", "error");
+    if (
+      !validarListaCorreos(clientEmail) ||
+      !validarListaCorreos(clientEmail2) ||
+      !validarListaCorreos(clientEmail3)
+    ) {
+      showToast("Uno o más correos electrónicos no son válidos.", "error");
       return;
     }
 
@@ -228,9 +243,9 @@ export default function NewTicketForm({
       (contact) => contact.id === selectedContactId,
     );
 
-    const email1 = selectedContact?.email_1 || clientEmail.trim();
-    const email2 = selectedContact?.email_2 || "";
-    const email3 = selectedContact?.email_3 || "";
+    const email1 = clientEmail.trim();
+    const email2 = clientEmail2.trim();
+    const email3 = clientEmail3.trim();
 
     const { data: createdTicket, error } = await supabase
       .from("tickets")
@@ -330,6 +345,8 @@ export default function NewTicketForm({
     setCompanyContacts([]);
     setContactPerson("");
     setClientEmail("");
+    setClientEmail2("");
+    setClientEmail3("");
     setClientPhone("");
 
     if (!selectedCompany) return;
@@ -398,7 +415,9 @@ export default function NewTicketForm({
 
       setSelectedContactId(primaryContact.id);
       setContactPerson(primaryContact.full_name || "");
-      setClientEmail(primaryContact.email || "");
+      setClientEmail(primaryContact.email_1 || primaryContact.email || "");
+      setClientEmail2(primaryContact.email_2 || "");
+      setClientEmail3(primaryContact.email_3 || "");
       setClientPhone(primaryContact.phone || "");
     }
   }
@@ -550,6 +569,8 @@ export default function NewTicketForm({
 
                     setContactPerson(selected.full_name || "");
                     setClientEmail(selected.email_1 || selected.email || "");
+                    setClientEmail2(selected.email_2 || "");
+                    setClientEmail3(selected.email_3 || "");
                     setClientPhone(selected.phone || "");
                   }}
                   className={inputClass}
@@ -589,13 +610,35 @@ export default function NewTicketForm({
             </div>
 
             <div>
-              <label className={labelClass}>Correo electrónico</label>
+              <label className={labelClass}>Correo 1</label>
               <input
                 type="text"
                 className={inputClass}
                 value={clientEmail}
-                onChange={(e) => setClientEmail(e.target.value.trim())}
+                onChange={(e) => setClientEmail(e.target.value)}
                 placeholder="correo1@empresa.com; correo2@empresa.com"
+              />
+            </div>
+
+            <div>
+              <label className={labelClass}>Correo 2</label>
+              <input
+                type="text"
+                className={inputClass}
+                value={clientEmail2}
+                onChange={(e) => setClientEmail2(e.target.value)}
+                placeholder="correo3@empresa.com; correo4@empresa.com"
+              />
+            </div>
+
+            <div>
+              <label className={labelClass}>Correo 3</label>
+              <input
+                type="text"
+                className={inputClass}
+                value={clientEmail3}
+                onChange={(e) => setClientEmail3(e.target.value)}
+                placeholder="correo5@empresa.com; correo6@empresa.com"
               />
             </div>
 
