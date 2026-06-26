@@ -35,6 +35,9 @@ type CompanyContact = {
   position?: string | null;
   rfc?: string | null;
   active?: boolean | null;
+  email_1?: string | null;
+  email_2?: string | null;
+  email_3?: string | null;
 };
 
 type CatalogOption = {
@@ -221,6 +224,13 @@ export default function NewTicketForm({
       advisorRole === "admin"
         ? selectedAdvisor?.name || advisorName || null
         : advisorName || null;
+    const selectedContact = companyContacts.find(
+      (contact) => contact.id === selectedContactId,
+    );
+
+    const email1 = selectedContact?.email_1 || clientEmail.trim();
+    const email2 = selectedContact?.email_2 || "";
+    const email3 = selectedContact?.email_3 || "";
 
     const { data: createdTicket, error } = await supabase
       .from("tickets")
@@ -245,7 +255,10 @@ export default function NewTicketForm({
           user_id: finalUserId,
           assigned_by: finalAdvisorName,
           start_time: new Date().toTimeString().slice(0, 8),
-          client_email: clientEmail.trim() || null,
+          client_email: email1 || null,
+          client_email_1: email1 || null,
+          client_email_2: email2 || null,
+          client_email_3: email3 || null,
         },
       ])
       .select()
@@ -275,7 +288,7 @@ export default function NewTicketForm({
       ]);
     }
 
-    if (clientEmail.trim()) {
+    if (email1 || email2 || email3) {
       await fetch("/api/tickets/send-email", {
         method: "POST",
         headers: {
@@ -283,7 +296,13 @@ export default function NewTicketForm({
         },
         body: JSON.stringify({
           type: "created",
-          email: clientEmail.trim(),
+
+          email: email1,
+
+          email1: email1,
+          email2: email2,
+          email3: email3,
+
           ticketNumber: createdTicket?.ticket_number || createdTicket?.id,
           companyName: cleanCompanyName,
           contactName: cleanContactPerson,
@@ -339,7 +358,9 @@ export default function NewTicketForm({
 
     const { data: contactsData, error: contactsError } = await supabase
       .from("contacts")
-      .select("id, full_name, email, phone, birthday, position, rfc, active")
+      .select(
+        "id, full_name, email, email_1, email_2, email_3, phone, birthday, position, rfc, active",
+      )
       .in("id", contactIds)
       .eq("active", true)
       .order("full_name", { ascending: true });
@@ -528,7 +549,7 @@ export default function NewTicketForm({
                     if (!selected) return;
 
                     setContactPerson(selected.full_name || "");
-                    setClientEmail(selected.email || "");
+                    setClientEmail(selected.email_1 || selected.email || "");
                     setClientPhone(selected.phone || "");
                   }}
                   className={inputClass}
@@ -570,11 +591,11 @@ export default function NewTicketForm({
             <div>
               <label className={labelClass}>Correo electrónico</label>
               <input
-                type="email"
+                type="text"
                 className={inputClass}
                 value={clientEmail}
                 onChange={(e) => setClientEmail(e.target.value.trim())}
-                placeholder="correo@empresa.com"
+                placeholder="correo1@empresa.com; correo2@empresa.com"
               />
             </div>
 

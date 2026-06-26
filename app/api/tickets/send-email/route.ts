@@ -175,9 +175,23 @@ export async function POST(request: Request) {
 
     console.log("TIPO EMAIL:", body.type);
 
-    if (!body.email) {
+    const email1 = body.email1 || body.email || "";
+    const email2 = body.email2 || "";
+    const email3 = body.email3 || "";
+
+    const recipients = [
+      ...email1.split(";"),
+      ...email2.split(";"),
+      ...email3.split(";"),
+    ]
+      .map((e) => e.trim())
+      .filter(Boolean);
+
+    const uniqueRecipients = [...new Set(recipients)];
+
+    if (uniqueRecipients.length === 0) {
       return NextResponse.json(
-        { error: "No se recibió correo del cliente." },
+        { error: "No se recibió ningún correo del cliente." },
         { status: 400 },
       );
     }
@@ -224,9 +238,13 @@ export async function POST(request: Request) {
       from: settings.email_from_name
         ? `"${settings.email_from_name}" <${settings.email_from}>`
         : settings.email_from,
-      to: body.email,
+
+      to: uniqueRecipients,
+
       replyTo: body.advisorEmail || undefined,
+
       subject: getEmailSubject(body.type, body.ticketNumber),
+
       html: buildHtml(body),
     });
 

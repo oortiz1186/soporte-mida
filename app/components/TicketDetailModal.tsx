@@ -32,6 +32,9 @@ type Ticket = {
   has_charge?: boolean | null;
   charge_amount?: number | null;
   user_id?: string | null;
+  client_email_1?: string | null;
+  client_email_2?: string | null;
+  client_email_3?: string | null;
 };
 
 type TicketComment = {
@@ -626,8 +629,24 @@ Gracias por contactar a Soporte MIDA.
                 {ticket.client_phone || "-"}
               </p>
               <p>
-                <span className="font-semibold">Correo:</span>{" "}
-                {ticket.client_email || "-"}
+                <div className="md:col-span-2 rounded-lg border border-[#618FCE]/20 bg-slate-50 p-3">
+                  <p className="font-semibold mb-2">Correos registrados</p>
+
+                  <p>
+                    <span className="font-semibold">Correo 1:</span>{" "}
+                    {ticket.client_email_1 || ticket.client_email || "-"}
+                  </p>
+
+                  <p>
+                    <span className="font-semibold">Correo 2:</span>{" "}
+                    {ticket.client_email_2 || "-"}
+                  </p>
+
+                  <p>
+                    <span className="font-semibold">Correo 3:</span>{" "}
+                    {ticket.client_email_3 || "-"}
+                  </p>
+                </div>
               </p>
               <p>
                 <span className="font-semibold">Sistema:</span>{" "}
