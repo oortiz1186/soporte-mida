@@ -493,7 +493,7 @@ export default function NewTicketForm({
                   setOpenCatalog("company");
                 }}
                 placeholder="Escribe al menos 3 caracteres"
-                disabled={loadingCatalogs}
+                disabled={false}
               />
 
               {openCatalog === "company" &&
@@ -535,6 +535,11 @@ export default function NewTicketForm({
                           setOpenCatalog(null);
                           setCompanyContacts([]);
                           setSelectedContactId("");
+                          setContactPerson("");
+                          setClientEmail("");
+                          setClientEmail2("");
+                          setClientEmail3("");
+                          setClientPhone("");
                         },
                         () => {},
                       )
@@ -553,7 +558,19 @@ export default function NewTicketForm({
 
             {companyContacts.length > 0 && (
               <div className="md:col-span-2">
-                <label className={labelClass}>Contacto registrado</label>
+                <label className={labelClass}>Seleccionar contacto registrado</label>
+                <div>
+                  <label className={labelClass}>Contacto *</label>
+                  <input
+                    className={inputClass}
+                    value={contactPerson}
+                    onChange={(e) => {
+                      setContactPerson(e.target.value);
+                      setSelectedContactId("");
+                    }}
+                    placeholder="Nombre de la persona que solicita el soporte"
+                  />
+                </div>
 
                 <select
                   value={selectedContactId}
