@@ -70,7 +70,6 @@ function buildHtml(body: any) {
         <p><strong>Empresa:</strong> ${body.companyName || "-"}</p>
         <p><strong>Sistema:</strong> ${body.system || "-"}</p>
         <p><strong>Asunto:</strong> ${body.subject || "-"}</p>
-        <p><strong>Prioridad:</strong> ${body.priority || "-"}</p>
         <p><strong>Asesor:</strong> ${body.advisorName || "-"}</p>
       </div>
 
