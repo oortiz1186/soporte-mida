@@ -971,13 +971,13 @@ export default function CatalogsManager({
 
     const apiUrl = process.env.NEXT_PUBLIC_SOPORTE_MIDA_API_URL;
 
-if (!apiUrl) {
-  showToast("No está configurada la URL de la API.", "error");
-  return;
-}
+    if (!apiUrl) {
+      showToast("No está configurada la URL de la API.", "error");
+      return;
+    }
 
-const response = await fetch(
-  `${apiUrl}/api/companies/${selectedCompany.id}`,
+    const response = await fetch(
+      `${apiUrl}/api/companies/${selectedCompany.id}`,
       {
         method: "PATCH",
         headers: {
@@ -998,7 +998,6 @@ const response = await fetch(
       showToast(message || "No se pudo actualizar la empresa.", "error");
       return;
     }
-
 
     showToast("Empresa actualizada correctamente.", "success");
     await loadItems(activeCatalog);
