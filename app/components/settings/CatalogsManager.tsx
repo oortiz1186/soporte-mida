@@ -340,10 +340,7 @@ export default function CatalogsManager({
   }
 
   async function addItem() {
-    const cleanValue = normalizeText(
-  newValue,
-  120,
-);
+    const cleanValue = normalizeText(newValue, 120);
 
     if (!cleanValue) {
       showToast("Escribe un valor válido.", "error");
@@ -972,24 +969,36 @@ export default function CatalogsManager({
       return;
     }
 
-    const { error } = await supabase
-      .from("ticket_companies")
-      .update({
-        name: cleanName,
-        rfc: companyForm.rfc.trim() || null,
-        email: companyForm.email.trim() || null,
-        phone: companyForm.phone.trim() || null,
-        address: companyForm.address.trim() || null,
-        notes: companyForm.notes.trim() || null,
-        active: companyForm.active,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", selectedCompany.id);
+    const apiUrl = process.env.NEXT_PUBLIC_SOPORTE_MIDA_API_URL;
 
-    if (error) {
-      showToast(error.message, "error");
+if (!apiUrl) {
+  showToast("No está configurada la URL de la API.", "error");
+  return;
+}
+
+const response = await fetch(
+  `${apiUrl}/api/companies/${selectedCompany.id}`,
+      {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: cleanName,
+          rfc: companyForm.rfc.trim() || null,
+          email: companyForm.email.trim() || null,
+          phone: companyForm.phone.trim() || null,
+          active: companyForm.active,
+        }),
+      },
+    );
+
+    if (!response.ok) {
+      const message = await response.text();
+      showToast(message || "No se pudo actualizar la empresa.", "error");
       return;
     }
+
 
     showToast("Empresa actualizada correctamente.", "success");
     await loadItems(activeCatalog);

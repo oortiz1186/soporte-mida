@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { TICKET_PRIORITIES } from "../components/config/ticketOptions";
 import { formatPhone, normalizeText } from "../utils/inputFormatters";
+import CompanyCreateModal, {
+  CreatedCompanyContact,
+} from "./catalogs/CompanyCreateModal";
 
 type Props = {
   onClose: () => void;
@@ -34,6 +37,7 @@ type CompanyContact = {
   email_1?: string | null;
   email_2?: string | null;
   email_3?: string | null;
+  is_primary?: boolean;
 };
 
 type CatalogOption = {
@@ -75,6 +79,7 @@ export default function NewTicketForm({
   const [assignedAdvisorName, setAssignedAdvisorName] = useState(
     advisorName || "",
   );
+  const [showCompanyCreateModal, setShowCompanyCreateModal] = useState(false);
 
   const [companies, setCompanies] = useState<CatalogOption[]>([]);
   const [systems, setSystems] = useState<CatalogOption[]>([]);
@@ -271,7 +276,6 @@ export default function NewTicketForm({
           assigned_by: finalAdvisorName,
           start_time: new Date().toTimeString().slice(0, 8),
           client_email: email1 || null,
-          client_email_1: email1 || null,
           client_email_2: email2 || null,
           client_email_3: email3 || null,
         },
@@ -467,6 +471,30 @@ export default function NewTicketForm({
     return options.some((option) => option.name.toLowerCase() === cleanValue);
   }
 
+  function handleCompanyCreated(
+    company: CatalogOption,
+    contact: CreatedCompanyContact,
+  ) {
+    setCompanies((current) => addOrReplaceOption(current, company));
+    setCompanyName(company.name);
+
+    setCompanyContacts([
+      {
+        ...contact,
+        active: contact.active ?? true,
+      },
+    ]);
+
+    setSelectedContactId(contact.id);
+    setContactPerson(contact.full_name || "");
+    setClientEmail(contact.email_1 || contact.email || "");
+    setClientEmail2(contact.email_2 || "");
+    setClientEmail3(contact.email_3 || "");
+    setClientPhone(contact.phone || "");
+
+    setShowCompanyCreateModal(false);
+  }
+
   return (
     <div className="bg-[#F2F2F2] rounded-xl shadow-lg p-6 mt-6 border border-[#618FCE]/20">
       <div className="mb-6">
@@ -523,29 +551,12 @@ export default function NewTicketForm({
                   <button
                     type="button"
                     className="absolute left-0 right-0 top-full z-[9999] mt-2 w-full rounded-xl border border-dashed border-[#0540F2] bg-blue-50 px-3 py-2 text-sm font-semibold text-[#0540F2] shadow-2xl hover:bg-blue-100"
-                    onClick={() =>
-                      agregarCatalogo(
-                        "ticket_companies",
-                        companyName,
-                        (option) => {
-                          setCompanies((current) =>
-                            addOrReplaceOption(current, option),
-                          );
-                          setCompanyName(option.name);
-                          setOpenCatalog(null);
-                          setCompanyContacts([]);
-                          setSelectedContactId("");
-                          setContactPerson("");
-                          setClientEmail("");
-                          setClientEmail2("");
-                          setClientEmail3("");
-                          setClientPhone("");
-                        },
-                        () => {},
-                      )
-                    }
+                    onClick={() => {
+                      setOpenCatalog(null);
+                      setShowCompanyCreateModal(true);
+                    }}
                   >
-                    + Agregar "{companyName.trim()}"
+                    + Crear empresa y contacto "{companyName.trim()}"
                   </button>
                 )}
             </div>
@@ -556,58 +567,59 @@ export default function NewTicketForm({
               </div>
             )}
 
-            {companyContacts.length > 0 && (
-              <div className="md:col-span-2">
-                <label className={labelClass}>Seleccionar contacto registrado</label>
-                <div>
-                  <label className={labelClass}>Contacto *</label>
-                  <input
-                    className={inputClass}
-                    value={contactPerson}
+            <div className="md:col-span-2">
+              <label className={labelClass}>Contacto *</label>
+
+              {companyContacts.length > 0 ? (
+                <>
+                  <select
+                    value={selectedContactId}
                     onChange={(e) => {
-                      setContactPerson(e.target.value);
-                      setSelectedContactId("");
+                      const contactId = e.target.value;
+                      setSelectedContactId(contactId);
+
+                      const selected = companyContacts.find(
+                        (contact) => contact.id === contactId,
+                      );
+
+                      if (!selected) return;
+
+                      setContactPerson(selected.full_name || "");
+                      setClientEmail(selected.email_1 || selected.email || "");
+                      setClientEmail2(selected.email_2 || "");
+                      setClientEmail3(selected.email_3 || "");
+                      setClientPhone(selected.phone || "");
                     }}
-                    placeholder="Nombre de la persona que solicita el soporte"
-                  />
-                </div>
+                    className={inputClass}
+                  >
+                    <option value="">Selecciona un contacto</option>
 
-                <select
-                  value={selectedContactId}
-                  onChange={(e) => {
-                    const contactId = e.target.value;
-                    setSelectedContactId(contactId);
+                    {companyContacts.map((contact) => (
+                      <option key={contact.id} value={contact.id}>
+                        {contact.full_name}
+                        {contact.position ? ` - ${contact.position}` : ""}
+                        {contact.is_primary ? " (Principal)" : ""}
+                      </option>
+                    ))}
+                  </select>
 
-                    const selected = companyContacts.find(
-                      (contact) => contact.id === contactId,
-                    );
-
-                    if (!selected) return;
-
-                    setContactPerson(selected.full_name || "");
-                    setClientEmail(selected.email_1 || selected.email || "");
-                    setClientEmail2(selected.email_2 || "");
-                    setClientEmail3(selected.email_3 || "");
-                    setClientPhone(selected.phone || "");
-                  }}
+                  <p className="mt-1 text-xs text-slate-400">
+                    Al seleccionar un contacto se llenará nombre, correo y
+                    teléfono.
+                  </p>
+                </>
+              ) : (
+                <input
                   className={inputClass}
-                >
-                  <option value="">Sin contacto seleccionado</option>
-
-                  {companyContacts.map((contact) => (
-                    <option key={contact.id} value={contact.id}>
-                      {contact.full_name}
-                      {contact.position ? ` - ${contact.position}` : ""}
-                    </option>
-                  ))}
-                </select>
-
-                <p className="mt-1 text-xs text-slate-400">
-                  Al seleccionar un contacto se llenará nombre, correo y
-                  teléfono.
-                </p>
-              </div>
-            )}
+                  value={contactPerson}
+                  onChange={(e) => {
+                    setContactPerson(e.target.value);
+                    setSelectedContactId("");
+                  }}
+                  placeholder="Nombre de la persona que solicita el soporte"
+                />
+              )}
+            </div>
 
             <div>
               <label className={labelClass}>Teléfono</label>
@@ -833,6 +845,16 @@ export default function NewTicketForm({
           </button>
         </div>
       </form>
+
+      {showCompanyCreateModal && (
+        <CompanyCreateModal
+          initialCompanyName={companyName}
+          companies={companies}
+          showToast={showToast}
+          onClose={() => setShowCompanyCreateModal(false)}
+          onCreated={handleCompanyCreated}
+        />
+      )}
     </div>
   );
 }
