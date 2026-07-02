@@ -68,6 +68,7 @@ function buildHtml(body: any) {
       <div style="background:#F2F2F2; padding:16px; border-radius:12px; margin:20px 0;">
         <p><strong>Ticket:</strong> ${ticketNumber}</p>
         <p><strong>Empresa:</strong> ${body.companyName || "-"}</p>
+        <p><strong>Contacto:</strong> ${body.contactName || ""}</p>
         <p><strong>Sistema:</strong> ${body.system || "-"}</p>
         <p><strong>Asunto:</strong> ${body.subject || "-"}</p>
         <p><strong>Asesor:</strong> ${body.advisorName || "-"}</p>
@@ -94,6 +95,7 @@ function buildHtml(body: any) {
       <div style="background:#F2F2F2; padding:16px; border-radius:12px; margin:20px 0;">
         <p><strong>Ticket:</strong> ${ticketNumber}</p>
         <p><strong>Empresa:</strong> ${body.companyName || "-"}</p>
+        <p><strong>Contacto:</strong> ${body.contactName || ""}</p>
         <p><strong>Asunto:</strong> ${body.subject || "-"}</p>
         <p><strong>Asesor:</strong> ${body.advisorName || "-"}</p>
       </div>
@@ -119,6 +121,7 @@ function buildHtml(body: any) {
       <div style="background:#F2F2F2; padding:16px; border-radius:12px; margin:20px 0;">
         <p><strong>Ticket:</strong> ${ticketNumber}</p>
         <p><strong>Empresa:</strong> ${body.companyName || "-"}</p>
+        <p><strong>Contacto:</strong> ${body.contactName || ""}</p>
         <p><strong>Asunto:</strong> ${body.subject || "-"}</p>
         <p><strong>Estatus anterior:</strong> ${body.previousStatus || "-"}</p>
         <p><strong>Nuevo estatus:</strong> ${body.newStatus || "-"}</p>
@@ -143,6 +146,7 @@ function buildHtml(body: any) {
       <div style="background:#F2F2F2; padding:16px; border-radius:12px; margin:20px 0;">
         <p><strong>Ticket:</strong> ${ticketNumber}</p>
         <p><strong>Empresa:</strong> ${body.companyName || "-"}</p>
+        <p><strong>Contacto:</strong> ${body.contactName || ""}</p>
         <p><strong>Asunto:</strong> ${body.subject || "-"}</p>
         <p><strong>Asesor:</strong> ${body.advisorName || "-"}</p>
       </div>
