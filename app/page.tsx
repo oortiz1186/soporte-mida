@@ -611,10 +611,7 @@ export default function HomePage() {
               )}
 
               {showForm && (
-                <div
-                  className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-                  onClick={() => setShowForm(false)}
-                >
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
                   <div
                     className="bg-white rounded-2xl shadow-2xl w-full max-w-6xl max-h-[95vh] overflow-y-auto animate-in fade-in zoom-in-95 duration-200"
                     onClick={(e) => e.stopPropagation()}
