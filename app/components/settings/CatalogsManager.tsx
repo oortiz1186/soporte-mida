@@ -110,15 +110,34 @@ type Props = {
   showToast: (message: string, type?: "success" | "error" | "info") => void;
   hideHeader?: boolean;
   onCatalogsUpdated?: () => void;
+  userRole?: string;
 };
 
 export default function CatalogsManager({
   showToast,
   hideHeader,
   onCatalogsUpdated,
+  userRole,
 }: Props) {
+  const isAdmin = userRole === "admin";
+  const isSupport = userRole === "support" || userRole === "soporte";
+
+  const availableCatalogs = isAdmin
+    ? catalogs
+    : isSupport
+      ? catalogs.filter(
+          (catalog) =>
+            catalog.table === "ticket_companies" ||
+            catalog.table === "contacts",
+        )
+      : catalogs.filter(
+          (catalog) =>
+            catalog.table === "ticket_companies" ||
+            catalog.table === "contacts",
+        );
+
   const [activeCatalog, setActiveCatalog] = useState<CatalogConfig>(
-    catalogs[0],
+    availableCatalogs[0],
   );
 
   const [items, setItems] = useState<CatalogItem[]>([]);
@@ -1354,7 +1373,7 @@ export default function CatalogsManager({
       <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
         <div className="mb-5 border-b border-slate-200">
           <div className="flex flex-wrap gap-2">
-            {catalogs.map((catalog) => {
+            {availableCatalogs.map((catalog) => {
               const isActive = catalog.table === activeCatalog.table;
 
               return (

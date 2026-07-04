@@ -727,6 +727,7 @@ export default function HomePage() {
             <CatalogsManager
               showToast={showToast}
               hideHeader
+              userRole={advisor?.role ?? undefined}
               onCatalogsUpdated={() => {
                 setCatalogRefreshKey((current) => current + 1);
                 setSettingsRefreshKey((current) => current + 1);

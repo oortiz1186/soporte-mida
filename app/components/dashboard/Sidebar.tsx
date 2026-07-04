@@ -38,11 +38,16 @@ const menuItems = [
   {
     label: "Configuración",
     key: "configuracion",
-    adminOnly: true,
+    adminOrSupport: true,
     icon: Settings,
     children: [
-      { label: "Catálogos", key: "catalogos", icon: Tags },
-      { label: "Sistema", key: "sistema", icon: Settings },
+      {
+        label: "Catálogos",
+        key: "catalogos",
+        icon: Tags,
+        adminOrSupport: true,
+      },
+      { label: "Sistema", key: "sistema", icon: Settings, adminOnly: true },
     ],
   },
 ];
@@ -70,9 +75,27 @@ export default function Sidebar({
   const finalLogoUrl = logoUrl || infoEmpresa.logoSvg;
   const finalSystemName = systemName || infoEmpresa.nombreSistemaSoporte;
   const finalCompanyName = companyName || infoEmpresa.legal;
-  const visibleMenuItems = menuItems.filter(
-    (item) => !item.adminOnly || userRole === "admin",
-  );
+  const isAdmin = userRole === "admin";
+  const isSupport = userRole === "soporte";
+
+  const visibleMenuItems = menuItems
+    .filter((item) => {
+      if (item.adminOnly) return isAdmin;
+      if (item.adminOrSupport) return isAdmin || isSupport;
+      return true;
+    })
+    .map((item) => {
+      if (!("children" in item) || !item.children) return item;
+
+      return {
+        ...item,
+        children: item.children.filter((child) => {
+          if (child.adminOnly) return isAdmin;
+          if (child.adminOrSupport) return isAdmin || isSupport;
+          return true;
+        }),
+      };
+    });
   return (
     <>
       {isOpen && (
