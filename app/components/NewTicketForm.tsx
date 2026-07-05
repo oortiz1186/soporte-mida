@@ -7,6 +7,9 @@ import { formatPhone, normalizeText } from "../utils/inputFormatters";
 import CompanyCreateModal, {
   CreatedCompanyContact,
 } from "./catalogs/CompanyCreateModal";
+import ContactAssignmentModal, {
+  AssignedCompanyContact,
+} from "./catalogs/ContactAssignmentModal";
 
 type Props = {
   onClose: () => void;
@@ -80,6 +83,8 @@ export default function NewTicketForm({
     advisorName || "",
   );
   const [showCompanyCreateModal, setShowCompanyCreateModal] = useState(false);
+  const [showContactAssignmentModal, setShowContactAssignmentModal] =
+    useState(false);
 
   const [companies, setCompanies] = useState<CatalogOption[]>([]);
   const [systems, setSystems] = useState<CatalogOption[]>([]);
@@ -495,6 +500,42 @@ export default function NewTicketForm({
     setShowCompanyCreateModal(false);
   }
 
+  function handleContactAssigned(contact: AssignedCompanyContact) {
+    setCompanyContacts((current) => {
+      const normalizedContact: CompanyContact = {
+        ...contact,
+        active: contact.active ?? true,
+      };
+
+      const exists = current.some((item) => item.id === normalizedContact.id);
+
+      const updated = exists
+        ? current.map((item) =>
+            item.id === normalizedContact.id ? normalizedContact : item,
+          )
+        : [...current, normalizedContact];
+
+      return updated.sort((a, b) => {
+        if (a.is_primary && !b.is_primary) return -1;
+        if (!a.is_primary && b.is_primary) return 1;
+        return (a.full_name || "").localeCompare(b.full_name || "");
+      });
+    });
+
+    setSelectedContactId(contact.id);
+    setContactPerson(contact.full_name || "");
+    setClientEmail(contact.email_1 || contact.email || "");
+    setClientEmail2(contact.email_2 || "");
+    setClientEmail3(contact.email_3 || "");
+    setClientPhone(contact.phone || "");
+    setShowContactAssignmentModal(false);
+  }
+
+  const selectedCompanyForTicket = companies.find(
+    (company) =>
+      company.name.toLowerCase() === companyName.trim().toLowerCase(),
+  );
+
   return (
     <div className="bg-[#F2F2F2] rounded-xl shadow-lg p-6 mt-6 border border-[#618FCE]/20">
       <div className="mb-6">
@@ -618,6 +659,18 @@ export default function NewTicketForm({
                   }}
                   placeholder="Nombre de la persona que solicita el soporte"
                 />
+              )}
+
+              {selectedCompanyForTicket && (
+                <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                  <button
+                    type="button"
+                    onClick={() => setShowContactAssignmentModal(true)}
+                    className="rounded-xl border border-dashed border-[#0540F2] bg-blue-50 px-4 py-2 text-sm font-semibold text-[#0540F2] transition hover:bg-blue-100"
+                  >
+                    + Agregar o vincular contacto a esta empresa
+                  </button>
+                </div>
               )}
             </div>
 
@@ -853,6 +906,15 @@ export default function NewTicketForm({
           showToast={showToast}
           onClose={() => setShowCompanyCreateModal(false)}
           onCreated={handleCompanyCreated}
+        />
+      )}
+
+      {showContactAssignmentModal && selectedCompanyForTicket && (
+        <ContactAssignmentModal
+          company={selectedCompanyForTicket}
+          showToast={showToast}
+          onClose={() => setShowContactAssignmentModal(false)}
+          onContactAssigned={handleContactAssigned}
         />
       )}
     </div>
