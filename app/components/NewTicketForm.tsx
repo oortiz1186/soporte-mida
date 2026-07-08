@@ -97,27 +97,52 @@ export default function NewTicketForm({
     "company" | "system" | "channel" | null
   >(null);
 
+  async function cargarTodasLasEmpresasActivas() {
+    const pageSize = 1000;
+    let from = 0;
+    let allCompanies: CatalogOption[] = [];
+
+    while (true) {
+      const { data, error } = await supabase
+        .from("ticket_companies")
+        .select("id, name, parent_company_id")
+        .eq("active", true)
+        .order("name", { ascending: true })
+        .range(from, from + pageSize - 1);
+
+      if (error) {
+        return { data: allCompanies, error };
+      }
+
+      const batch = data || [];
+      allCompanies = [...allCompanies, ...batch];
+
+      if (batch.length < pageSize) break;
+
+      from += pageSize;
+    }
+
+    return { data: allCompanies, error: null };
+  }
+
   async function cargarCatalogos() {
     setLoadingCatalogs(true);
 
     const [companiesResult, systemsResult, channelsResult] = await Promise.all([
-      supabase
-        .from("ticket_companies")
-        .select("id, name, parent_company_id")
-        .eq("active", true)
-        .order("name", { ascending: true }),
+      cargarTodasLasEmpresasActivas(),
+
       supabase
         .from("ticket_systems")
         .select("id, name")
         .eq("active", true)
         .order("name", { ascending: true }),
+
       supabase
         .from("ticket_contact_channels")
         .select("id, name")
         .eq("active", true)
         .order("name", { ascending: true }),
     ]);
-
     if (companiesResult.error) {
       showToast("No se pudieron cargar las empresas.", "error");
     }
@@ -457,7 +482,7 @@ export default function NewTicketForm({
 
     return options
       .filter((option) => option.name.toLowerCase().includes(cleanValue))
-      .slice(0, 8);
+      .slice(0, 30);
   }
 
   function shouldShowAddButton(options: CatalogOption[], value: string) {
