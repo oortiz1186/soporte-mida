@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { decryptText } from "@/app/lib/crypto";
+import { syncContpaqiEntity } from "@/app/lib/contpaqiSyncServer";
 import nodemailer from "nodemailer";
 
 const supabaseAdmin = createClient(
@@ -160,6 +161,8 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
+
+    await syncContpaqiEntity("advisor", id);
 
     return NextResponse.json({
       message: userCreated
