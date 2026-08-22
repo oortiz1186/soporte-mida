@@ -22,7 +22,7 @@ async function triggerContpaqiSync(table: string, ids: string[]) {
   for (const id of uniqueIds) {
     // La sincronización no bloquea el guardado del usuario. Si CONTPAQi no está
     // disponible, el cambio en Supabase se conserva y el error queda registrado.
-    void nativeFetch("/api/contpaqi-sync", {
+    void globalThis.fetch("/api/contpaqi-sync", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ entity, id }),
@@ -85,3 +85,38 @@ export const supabase = createClient(supabaseUrl, supabaseKey, {
     fetch: supabaseFetch,
   },
 });
+
+// Mantiene las llamadas fetch existentes sin obligar a reescribir cada componente.
+// Únicamente añade el access token a rutas internas /api/* del mismo origen.
+if (typeof window !== "undefined") {
+  const globalWithFlag = globalThis as typeof globalThis & {
+    __midaAuthenticatedFetchInstalled?: boolean;
+  };
+
+  if (!globalWithFlag.__midaAuthenticatedFetchInstalled) {
+    globalWithFlag.__midaAuthenticatedFetchInstalled = true;
+
+    globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = new Request(input, init);
+      const url = new URL(request.url, window.location.origin);
+
+      if (url.origin !== window.location.origin || !url.pathname.startsWith("/api/")) {
+        return nativeFetch(request);
+      }
+
+      const headers = new Headers(request.headers);
+
+      if (!headers.has("Authorization")) {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+
+        if (session?.access_token) {
+          headers.set("Authorization", `Bearer ${session.access_token}`);
+        }
+      }
+
+      return nativeFetch(new Request(request, { headers }));
+    };
+  }
+}
