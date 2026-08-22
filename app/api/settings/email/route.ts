@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { encryptText } from "@/app/lib/crypto";
+import { requireAdmin } from "@/app/lib/serverAuth";
 
 const supabaseServer = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -8,8 +9,20 @@ const supabaseServer = createClient(
 );
 
 export async function POST(request: Request) {
+  const auth = await requireAdmin(request);
+  if (!auth.ok) return auth.response;
+
   try {
     const body = await request.json();
+
+    if (!body.settingId) {
+      return NextResponse.json({ error: "Configuración inválida." }, { status: 400 });
+    }
+
+    const smtpPort = Number(body.smtpPort || 587);
+    if (!Number.isInteger(smtpPort) || smtpPort < 1 || smtpPort > 65535) {
+      return NextResponse.json({ error: "Puerto SMTP inválido." }, { status: 400 });
+    }
 
     const smtpPassword =
       body.smtpPassword === "********"
@@ -22,7 +35,7 @@ export async function POST(request: Request) {
         email_from: body.emailFrom || null,
         email_from_name: body.emailFromName || null,
         smtp_host: body.smtpHost || null,
-        smtp_port: Number(body.smtpPort || 587),
+        smtp_port: smtpPort,
         smtp_user: body.smtpUser || null,
         smtp_password: smtpPassword || null,
         smtp_secure: Boolean(body.smtpSecure),
