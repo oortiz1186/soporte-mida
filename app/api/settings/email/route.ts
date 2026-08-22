@@ -24,10 +24,21 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Puerto SMTP inválido." }, { status: 400 });
     }
 
+    const { data: currentSettings, error: currentError } = await supabaseServer
+      .from("system_settings")
+      .select("smtp_password")
+      .eq("id", body.settingId)
+      .maybeSingle();
+
+    if (currentError) {
+      return NextResponse.json({ error: currentError.message }, { status: 400 });
+    }
+
+    const incomingPassword = String(body.smtpPassword || "");
     const smtpPassword =
-      body.smtpPassword === "********"
-        ? body.savedSmtpPassword
-        : encryptText(body.smtpPassword || "");
+      incomingPassword && incomingPassword !== "********"
+        ? encryptText(incomingPassword)
+        : currentSettings?.smtp_password || null;
 
     const { error } = await supabaseServer
       .from("system_settings")
@@ -37,7 +48,7 @@ export async function POST(request: Request) {
         smtp_host: body.smtpHost || null,
         smtp_port: smtpPort,
         smtp_user: body.smtpUser || null,
-        smtp_password: smtpPassword || null,
+        smtp_password: smtpPassword,
         smtp_secure: Boolean(body.smtpSecure),
         updated_at: new Date().toISOString(),
       })
