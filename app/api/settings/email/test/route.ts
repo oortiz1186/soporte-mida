@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import nodemailer from "nodemailer";
+import { requireAdmin } from "@/app/lib/serverAuth";
 
 export async function POST(request: Request) {
+  const auth = await requireAdmin(request);
+  if (!auth.ok) return auth.response;
+
   try {
     const body = await request.json();
 
@@ -24,6 +28,11 @@ export async function POST(request: Request) {
       );
     }
 
+    const port = Number(smtpPort);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      return NextResponse.json({ error: "Puerto SMTP inválido." }, { status: 400 });
+    }
+
     const finalPassword =
       smtpPassword && smtpPassword !== "********"
         ? smtpPassword
@@ -37,18 +46,18 @@ export async function POST(request: Request) {
     }
 
     const transporter = nodemailer.createTransport({
-      host: smtpHost,
-      port: Number(smtpPort),
+      host: String(smtpHost).trim(),
+      port,
       secure: Boolean(smtpSecure),
       auth: {
-        user: smtpUser,
+        user: String(smtpUser).trim(),
         pass: finalPassword,
       },
     });
 
     await transporter.sendMail({
       from: `"${emailFromName || "Soporte MIDA"}" <${emailFrom}>`,
-      to,
+      to: String(to).trim(),
       subject: "Prueba SMTP - Soporte MIDA",
       html: `
         <div style="font-family: Arial, sans-serif; color: #1e293b;">
