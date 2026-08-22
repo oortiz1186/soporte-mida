@@ -1,15 +1,23 @@
+import crypto from "crypto";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
+import { requireAdmin } from "@/app/lib/serverAuth";
+
+function generateTempPassword() {
+  return `Mida-${crypto.randomBytes(12).toString("base64url")}!`;
+}
 
 export async function POST(request: Request) {
+  const auth = await requireAdmin(request);
+  if (!auth.ok) return auth.response;
+
   try {
     const body = await request.json();
-
     const { name, email, role } = body;
 
-    if (!name || !email || !role) {
+    if (!name || !email || !role || !["admin", "soporte"].includes(role)) {
       return NextResponse.json(
-        { error: "Nombre, correo y rol son obligatorios." },
+        { error: "Nombre, correo y rol válidos son obligatorios." },
         { status: 400 },
       );
     }
@@ -25,12 +33,11 @@ export async function POST(request: Request) {
     }
 
     const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey);
-
-    const tempPassword = `Mida-${Math.random().toString(36).slice(-8)}!2026`;
+    const tempPassword = generateTempPassword();
 
     const { data: authData, error: authError } =
       await supabaseAdmin.auth.admin.createUser({
-        email,
+        email: String(email).trim().toLowerCase(),
         password: tempPassword,
         email_confirm: true,
       });
@@ -40,30 +47,25 @@ export async function POST(request: Request) {
     }
 
     const userId = authData.user.id;
-
-    const { error: advisorError } = await supabaseAdmin
-      .from("advisors")
-      .insert({
-        user_id: userId,
-        name,
-        email,
-        role,
-        active: true,
-        whatsapp: null,
-      });
+    const { error: advisorError } = await supabaseAdmin.from("advisors").insert({
+      user_id: userId,
+      name: String(name).trim(),
+      email: String(email).trim().toLowerCase(),
+      role,
+      active: true,
+      whatsapp: null,
+    });
 
     if (advisorError) {
-      return NextResponse.json(
-        { error: advisorError.message },
-        { status: 400 },
-      );
+      await supabaseAdmin.auth.admin.deleteUser(userId);
+      return NextResponse.json({ error: advisorError.message }, { status: 400 });
     }
 
     return NextResponse.json({
       message: "Asesor creado correctamente.",
       tempPassword,
     });
-  } catch (error) {
+  } catch {
     return NextResponse.json(
       { error: "Error inesperado al crear asesor." },
       { status: 500 },
