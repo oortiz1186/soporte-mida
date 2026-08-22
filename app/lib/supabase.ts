@@ -32,8 +32,28 @@ async function triggerContpaqiSync(table: string, ids: string[]) {
   }
 }
 
+function withoutSensitiveSystemSettingsFields(request: Request) {
+  if (request.method.toUpperCase() !== "GET") return request;
+
+  const url = new URL(request.url);
+  if (!/\/rest\/v1\/system_settings\/?$/.test(url.pathname)) return request;
+
+  const select = url.searchParams.get("select");
+  if (!select || !select.split(",").includes("smtp_password")) return request;
+
+  const safeSelect = select
+    .split(",")
+    .map((field) => field.trim())
+    .filter((field) => field !== "smtp_password")
+    .join(",");
+
+  url.searchParams.set("select", safeSelect);
+  return new Request(url, request);
+}
+
 async function supabaseFetch(input: RequestInfo | URL, init?: RequestInit) {
-  const request = new Request(input, init);
+  const originalRequest = new Request(input, init);
+  const request = withoutSensitiveSystemSettingsFields(originalRequest);
   const method = request.method.toUpperCase();
   const url = new URL(request.url);
   const match = url.pathname.match(
