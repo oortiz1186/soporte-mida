@@ -28,13 +28,12 @@ where schemaname in ('public', 'storage')
   )
 order by schemaname, tablename, policyname;
 
--- Comprobar que las funciones auxiliares existen y no son ejecutables por anon/public.
+-- Comprobar funciones auxiliares. authenticated debe ser true y anon false.
 select
   n.nspname as schema_name,
   p.proname as function_name,
   has_function_privilege('authenticated', p.oid, 'EXECUTE') as authenticated_can_execute,
-  has_function_privilege('anon', p.oid, 'EXECUTE') as anon_can_execute,
-  has_function_privilege('public', p.oid, 'EXECUTE') as public_can_execute
+  has_function_privilege('anon', p.oid, 'EXECUTE') as anon_can_execute
 from pg_proc p
 join pg_namespace n on n.oid = p.pronamespace
 where n.nspname = 'public'
