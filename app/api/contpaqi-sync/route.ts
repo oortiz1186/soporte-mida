@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
+import { requireAdvisor } from "@/app/lib/serverAuth";
 
 const allowedEntities = new Set(["company", "contact", "advisor"]);
 
 export async function POST(request: Request) {
+  const auth = await requireAdvisor(request);
+  if (!auth.ok) return auth.response;
+
   try {
     const { entity, id } = await request.json();
 
@@ -22,16 +26,21 @@ export async function POST(request: Request) {
       );
     }
 
-    // Al crear contactos, la relación con la empresa se guarda justo después.
-    // Damos un margen pequeño para que la API pueda resolver esa relación.
     if (entity === "contact") {
       await new Promise((resolve) => setTimeout(resolve, 500));
     }
 
+    const headers: Record<string, string> = {};
+    const syncSecret = process.env.MIDA_SYNC_SECRET;
+    if (syncSecret) {
+      headers.Authorization = `Bearer ${syncSecret}`;
+    }
+
     const response = await fetch(
-      `${apiUrl.replace(/\/$/, "")}/api/sync/event/${entity}/${id}`,
+      `${apiUrl.replace(/\/$/, "")}/api/sync/event/${entity}/${encodeURIComponent(String(id))}`,
       {
         method: "POST",
+        headers,
         cache: "no-store",
       },
     );

@@ -1,7 +1,18 @@
 import { NextResponse } from "next/server";
 import nodemailer from "nodemailer";
+import { createClient } from "@supabase/supabase-js";
+import { decryptText } from "@/app/lib/crypto";
+import { requireAdmin } from "@/app/lib/serverAuth";
+
+const supabaseServer = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY!,
+);
 
 export async function POST(request: Request) {
+  const auth = await requireAdmin(request);
+  if (!auth.ok) return auth.response;
+
   try {
     const body = await request.json();
 
@@ -13,7 +24,6 @@ export async function POST(request: Request) {
       smtpPort,
       smtpUser,
       smtpPassword,
-      savedSmtpPassword,
       smtpSecure,
     } = body;
 
@@ -24,10 +34,32 @@ export async function POST(request: Request) {
       );
     }
 
-    const finalPassword =
-      smtpPassword && smtpPassword !== "********"
-        ? smtpPassword
-        : savedSmtpPassword;
+    const port = Number(smtpPort);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      return NextResponse.json({ error: "Puerto SMTP inválido." }, { status: 400 });
+    }
+
+    let finalPassword =
+      smtpPassword && smtpPassword !== "********" ? String(smtpPassword) : "";
+
+    if (!finalPassword) {
+      const { data: settings, error: settingsError } = await supabaseServer
+        .from("system_settings")
+        .select("smtp_password")
+        .limit(1)
+        .maybeSingle();
+
+      if (settingsError) {
+        return NextResponse.json(
+          { error: "No se pudo cargar la contraseña SMTP guardada." },
+          { status: 500 },
+        );
+      }
+
+      if (settings?.smtp_password) {
+        finalPassword = decryptText(settings.smtp_password);
+      }
+    }
 
     if (!finalPassword) {
       return NextResponse.json(
@@ -37,18 +69,18 @@ export async function POST(request: Request) {
     }
 
     const transporter = nodemailer.createTransport({
-      host: smtpHost,
-      port: Number(smtpPort),
+      host: String(smtpHost).trim(),
+      port,
       secure: Boolean(smtpSecure),
       auth: {
-        user: smtpUser,
+        user: String(smtpUser).trim(),
         pass: finalPassword,
       },
     });
 
     await transporter.sendMail({
       from: `"${emailFromName || "Soporte MIDA"}" <${emailFrom}>`,
-      to,
+      to: String(to).trim(),
       subject: "Prueba SMTP - Soporte MIDA",
       html: `
         <div style="font-family: Arial, sans-serif; color: #1e293b;">

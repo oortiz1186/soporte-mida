@@ -1,7 +1,9 @@
+import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { decryptText } from "@/app/lib/crypto";
 import { syncContpaqiEntity } from "@/app/lib/contpaqiSyncServer";
+import { requireAdmin } from "@/app/lib/serverAuth";
 import nodemailer from "nodemailer";
 
 const supabaseAdmin = createClient(
@@ -10,7 +12,20 @@ const supabaseAdmin = createClient(
 );
 
 function generateTempPassword() {
-  return `Mida-${Math.random().toString(36).slice(-8)}!2026`;
+  return `Mida-${crypto.randomBytes(12).toString("base64url")}!`;
+}
+
+function escapeHtml(value: unknown) {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => {
+    const entities: Record<string, string> = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    };
+    return entities[char];
+  });
 }
 
 async function sendAdvisorWelcomeEmail(params: {
@@ -59,25 +74,15 @@ async function sendAdvisorWelcomeEmail(params: {
     html: `
       <div style="font-family: Arial, sans-serif; color: #1e293b;">
         <h2>Acceso a Soporte MIDA</h2>
-
-        <p>Hola ${params.name},</p>
-
+        <p>Hola ${escapeHtml(params.name)},</p>
         <p>Se ha creado tu acceso al sistema <strong>Soporte MIDA</strong>.</p>
-
         <div style="background:#F2F2F2; padding:16px; border-radius:12px; margin:20px 0;">
-          <p><strong>Usuario:</strong> ${params.to}</p>
-          <p><strong>Contraseña temporal:</strong> ${params.tempPassword}</p>
+          <p><strong>Usuario:</strong> ${escapeHtml(params.to)}</p>
+          <p><strong>Contraseña temporal:</strong> ${escapeHtml(params.tempPassword)}</p>
         </div>
-
         <p>Inicia sesión aquí:</p>
-        <p>
-          <a href="https://soporte.mida.mx/login" target="_blank">
-            https://soporte.mida.mx/login
-          </a>
-        </p>
-
+        <p><a href="https://soporte.mida.mx/login" target="_blank" rel="noreferrer">https://soporte.mida.mx/login</a></p>
         <p>Te recomendamos cambiar tu contraseña después de iniciar sesión.</p>
-
         <p>Saludos,<br/>Equipo MIDA</p>
       </div>
     `,
@@ -85,17 +90,22 @@ async function sendAdvisorWelcomeEmail(params: {
 }
 
 export async function POST(request: Request) {
+  const auth = await requireAdmin(request);
+  if (!auth.ok) return auth.response;
+
   try {
     const body = await request.json();
     const { id, user_id, name, email, role } = body;
 
-    if (!id || !name || !email || !role) {
+    if (!id || !name || !email || !role || !["admin", "soporte"].includes(role)) {
       return NextResponse.json(
-        { error: "Faltan datos del asesor." },
+        { error: "Faltan datos válidos del asesor." },
         { status: 400 },
       );
     }
 
+    const normalizedName = String(name).trim();
+    const normalizedEmail = String(email).trim().toLowerCase();
     let finalUserId = user_id || null;
     let tempPassword: string | null = null;
     let userCreated = false;
@@ -103,8 +113,8 @@ export async function POST(request: Request) {
     if (finalUserId) {
       const { error: userError } =
         await supabaseAdmin.auth.admin.updateUserById(finalUserId, {
-          email,
-          user_metadata: { name, role },
+          email: normalizedEmail,
+          user_metadata: { name: normalizedName, role },
         });
 
       if (userError) {
@@ -118,10 +128,10 @@ export async function POST(request: Request) {
 
       const { data, error: createError } =
         await supabaseAdmin.auth.admin.createUser({
-          email,
+          email: normalizedEmail,
           password: tempPassword,
           email_confirm: true,
-          user_metadata: { name, role },
+          user_metadata: { name: normalizedName, role },
         });
 
       if (createError) {
@@ -135,8 +145,8 @@ export async function POST(request: Request) {
       userCreated = true;
       try {
         await sendAdvisorWelcomeEmail({
-          to: email,
-          name,
+          to: normalizedEmail,
+          name: normalizedName,
           tempPassword,
         });
       } catch (emailError) {
@@ -147,8 +157,8 @@ export async function POST(request: Request) {
     const { error: advisorError } = await supabaseAdmin
       .from("advisors")
       .update({
-        name,
-        email,
+        name: normalizedName,
+        email: normalizedEmail,
         role,
         user_id: finalUserId,
         active: true,
@@ -170,7 +180,7 @@ export async function POST(request: Request) {
         : "Asesor actualizado correctamente.",
       userCreated,
       tempPassword,
-      email,
+      email: normalizedEmail,
       user_id: finalUserId,
     });
   } catch {
