@@ -196,7 +196,9 @@ create policy "Active advisors read ticket_systems" on public.ticket_systems for
 create policy "Admins update ticket_systems" on public.ticket_systems for update to authenticated using (public.is_active_admin()) with check (public.is_active_admin());
 
 -- system_settings: conserva SELECT para compatibilidad de la UI actual; limita a asesores activos.
--- smtp_password se retirará de los grants en una segunda fase cuando el frontend deje de solicitar esa columna.
+-- IMPORTANTE: esta fase NO revoca SELECT de smtp_password porque la UI actual todavía solicita esa columna.
+-- Los endpoints server-side ya conservan el secreto sin depender del valor enviado por el navegador.
+-- En fase 2 se elimina smtp_password del SELECT del componente y luego se revoca esa columna a authenticated.
 drop policy if exists "Read system settings" on public.system_settings;
 drop policy if exists "Admin update system settings" on public.system_settings;
 create policy "Active advisors read system settings"
