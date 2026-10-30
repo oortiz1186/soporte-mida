@@ -27,6 +27,9 @@ export async function POST(request: Request, context: Context) {
   const { data: followup, error: lookupError } = await query.maybeSingle();
   if (lookupError) return NextResponse.json({ error: "Error al validar acceso" }, { status: 500 });
   if (!followup) return NextResponse.json({ error: "No encontrado" }, { status: 404 });
+  if (followup.advisor_user_id !== auth.advisor.user_id) {
+    return NextResponse.json({ error: "Solo el asesor asignado puede registrar contactos" }, { status: 403 });
+  }
   if (["canceled", "completed", "needs_assignment"].includes(followup.status)) {
     return NextResponse.json({ error: "El seguimiento ya está cerrado" }, { status: 409 });
   }
@@ -34,7 +37,7 @@ export async function POST(request: Request, context: Context) {
   if (process.env.FOLLOWUPS_WRITE_ENABLED !== "true") {
     return NextResponse.json({ error: "Registro en preparación; no se han aplicado cambios" }, { status: 503 });
   }
-  if (result === "no_answer" && next == null) {
+  if (result === "no_answer" && (next == null || next === "")) {
     return NextResponse.json({ error: "Indica la fecha del próximo intento" }, { status: 400 });
   }
   if (next != null && new Date(next as string).getTime() <= Date.now()) {
