@@ -47,6 +47,7 @@ export async function POST(request: Request, context: Context) {
     p_result: result,
     p_notes: (notes as string).trim(),
     p_next_contact_at: next ?? null,
+    p_expected_advisor_user_id: auth.advisor.user_id,
   });
   if (error) {
     return NextResponse.json({ error: "No fue posible guardar el seguimiento; verifica su estado" }, { status: 409 });
