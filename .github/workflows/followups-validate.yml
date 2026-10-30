@@ -1,6 +1,9 @@
 name: Followups isolated validation
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - security/hardening-prod-safe
 
 permissions:
   contents: read
