@@ -30,9 +30,26 @@ export async function POST(request: Request, context: Context) {
   if (["canceled", "completed"].includes(followup.status)) {
     return NextResponse.json({ error: "El seguimiento ya está cerrado" }, { status: 409 });
   }
-  // Transacción atómica pendiente: este endpoint se mantiene deshabilitado hasta instalar RPC validada.
+  // Escrituras bloqueadas hasta instalar y validar la RPC en staging.
   if (process.env.FOLLOWUPS_WRITE_ENABLED !== "true") {
     return NextResponse.json({ error: "Registro en preparación; no se han aplicado cambios" }, { status: 503 });
   }
-  return NextResponse.json({ error: "Falta instalar operación atómica de registro" }, { status: 501 });
+  if (result === "no_answer" && next == null) {
+    return NextResponse.json({ error: "Indica la fecha del próximo intento" }, { status: 400 });
+  }
+  if (next != null && new Date(next as string).getTime() <= Date.now()) {
+    return NextResponse.json({ error: "La fecha debe ser futura" }, { status: 400 });
+  }
+  const { data, error } = await followupsDb.rpc("followups_record_activity", {
+    p_followup_id: id,
+    p_actor_user_id: auth.advisor.user_id,
+    p_contact_method: method,
+    p_result: result,
+    p_notes: (notes as string).trim(),
+    p_next_contact_at: next ?? null,
+  });
+  if (error) {
+    return NextResponse.json({ error: "No fue posible guardar el seguimiento; verifica su estado" }, { status: 409 });
+  }
+  return NextResponse.json({ id: data }, { status: 201 });
 }
