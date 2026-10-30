@@ -27,7 +27,7 @@ export async function POST(request: Request, context: Context) {
   const { data: followup, error: lookupError } = await query.maybeSingle();
   if (lookupError) return NextResponse.json({ error: "Error al validar acceso" }, { status: 500 });
   if (!followup) return NextResponse.json({ error: "No encontrado" }, { status: 404 });
-  if (["canceled", "completed"].includes(followup.status)) {
+  if (["canceled", "completed", "needs_assignment"].includes(followup.status)) {
     return NextResponse.json({ error: "El seguimiento ya está cerrado" }, { status: 409 });
   }
   // Escrituras bloqueadas hasta instalar y validar la RPC en staging.
