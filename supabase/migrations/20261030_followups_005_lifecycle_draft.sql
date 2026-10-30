@@ -29,7 +29,7 @@ begin
       into assigned_active;
     insert into public.ticket_followups
       (ticket_id,source_closed_at,due_at,original_advisor_user_id,advisor_user_id,status)
-    values (new.id,new.closed_at,new.closed_at + interval '6 months',
+    values (new.id,new.closed_at,((new.closed_at at time zone 'America/Mexico_City') + interval '6 months') at time zone 'America/Mexico_City',
       new.user_id,case when assigned_active then new.user_id else null end,
       case when assigned_active then 'scheduled' else 'needs_assignment' end)
     on conflict (ticket_id,source_closed_at) do nothing;
