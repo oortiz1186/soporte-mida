@@ -34,6 +34,12 @@ async function api(path: string) {
 }
 
 export default function FollowupsDashboard() {
+  const [method, setMethod] = useState("phone");
+  const [result, setResult] = useState("working_ok");
+  const [notes, setNotes] = useState("");
+  const [nextContact, setNextContact] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [writeEnabled] = useState(process.env.NEXT_PUBLIC_FOLLOWUPS_WRITE_UI_ENABLED === "true");
   const [rows, setRows] = useState<Followup[]>([]);
   const [selected, setSelected] = useState<Detail | null>(null);
   const [filter, setFilter] = useState("");
@@ -54,6 +60,28 @@ export default function FollowupsDashboard() {
     setError("");
     try { setSelected(await api(`/api/followups/${id}`)); }
     catch (e) { setError(e instanceof Error ? e.message : "Error"); }
+  }
+  async function saveActivity() {
+    if (!selected || !notes.trim() || saving) return;
+    setSaving(true); setError("");
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error("Sesión expirada");
+      const response = await fetch(`/api/followups/${selected.data.id}/activities`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({
+          contact_method: method, result, notes,
+          next_contact_at: nextContact ? new Date(nextContact).toISOString() : null,
+        }),
+      });
+      const json = await response.json();
+      if (!response.ok) throw new Error(json.error || "No se pudo guardar");
+      setNotes(""); setNextContact("");
+      await open(selected.data.id);
+      await refresh();
+    } catch (e) { setError(e instanceof Error ? e.message : "Error"); }
+    finally { setSaving(false); }
   }
   return <section className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -97,7 +125,35 @@ export default function FollowupsDashboard() {
           {new Date(a.contacted_at).toLocaleString("es-MX")} · {a.contact_method} · {resultLabel[a.result] || a.result}
           <p className="mt-1 whitespace-pre-wrap">{a.notes}</p>
         </li>)}</ul> : <p className="mt-2 text-sm text-slate-500">Todavía no hay contactos registrados.</p>}
-      <p className="mt-4 text-xs text-amber-700">Registro de actividades pendiente de validación transaccional. Solo lectura.</p>
+      {writeEnabled ? <div className="mt-5 space-y-3 border-t pt-4">
+        <h4 className="font-semibold">Registrar contacto</h4>
+        <div className="grid gap-3 md:grid-cols-2">
+          <label className="text-sm">Medio
+            <select value={method} onChange={e=>setMethod(e.target.value)} className="mt-1 block w-full rounded border p-2">
+              <option value="phone">Teléfono</option><option value="whatsapp">WhatsApp</option>
+              <option value="email">Correo</option><option value="other">Otro</option>
+            </select>
+          </label>
+          <label className="text-sm">Resultado
+            <select value={result} onChange={e=>setResult(e.target.value)} className="mt-1 block w-full rounded border p-2">
+              {Object.entries(resultLabel).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+            </select>
+          </label>
+        </div>
+        <label className="block text-sm">Comentarios
+          <textarea value={notes} maxLength={4000} onChange={e=>setNotes(e.target.value)}
+            className="mt-1 w-full rounded border p-2" rows={3} placeholder="¿Qué respondió el cliente?"/>
+        </label>
+        <label className="block text-sm">Próximo contacto {result==="no_answer"?"(obligatorio)": "(opcional)"}
+          <input type="datetime-local" value={nextContact} onChange={e=>setNextContact(e.target.value)}
+            className="mt-1 block w-full rounded border p-2"/>
+        </label>
+        <button disabled={saving || !notes.trim() || (result==="no_answer" && !nextContact) ||
+          ["completed","canceled","needs_assignment"].includes(selected.data.status)}
+          onClick={()=>void saveActivity()} className="rounded bg-blue-700 px-4 py-2 text-white disabled:opacity-40">
+          {saving ? "Guardando..." : "Guardar seguimiento"}
+        </button>
+      </div> : <p className="mt-4 text-xs text-amber-700">Registro de actividades desactivado hasta completar las pruebas.</p>}
     </div>}
   </section>;
 }
