@@ -7,7 +7,8 @@ create or replace function public.followups_record_activity(
   p_contact_method text,
   p_result text,
   p_notes text,
-  p_next_contact_at timestamptz default null
+  p_next_contact_at timestamptz default null,
+  p_expected_advisor_user_id uuid default null
 ) returns uuid
 language plpgsql security definer
 set search_path = public, pg_temp
@@ -29,6 +30,9 @@ begin
   end if;
   select * into f from public.ticket_followups where id=p_followup_id for update;
   if not found then raise exception 'followup not found' using errcode='P0002'; end if;
+  if p_expected_advisor_user_id is null or f.advisor_user_id is distinct from p_expected_advisor_user_id or p_actor_user_id is distinct from p_expected_advisor_user_id then
+    raise exception 'advisor assignment changed' using errcode='42501';
+  end if;
   if f.status in ('completed','canceled','needs_assignment') then
     raise exception 'followup not actionable' using errcode='23514';
   end if;
@@ -46,6 +50,6 @@ begin
   where id=p_followup_id;
   return new_activity_id;
 end $$;
-revoke all on function public.followups_record_activity(uuid,uuid,text,text,text,timestamptz) from public,anon,authenticated;
-grant execute on function public.followups_record_activity(uuid,uuid,text,text,text,timestamptz) to service_role;
+revoke all on function public.followups_record_activity(uuid,uuid,text,text,text,timestamptz,uuid) from public,anon,authenticated;
+grant execute on function public.followups_record_activity(uuid,uuid,text,text,text,timestamptz,uuid) to service_role;
 commit;
