@@ -39,7 +39,7 @@ export default function FollowupsDashboard() {
   const [notes, setNotes] = useState("");
   const [nextContact, setNextContact] = useState("");
   const [saving, setSaving] = useState(false);
-  const [writeEnabled] = useState(process.env.NEXT_PUBLIC_FOLLOWUPS_WRITE_UI_ENABLED === "true");
+  const writeEnabled = process.env.NEXT_PUBLIC_FOLLOWUPS_WRITE_UI_ENABLED === "true";
   const [rows, setRows] = useState<Followup[]>([]);
   const [selected, setSelected] = useState<Detail | null>(null);
   const [filter, setFilter] = useState("");
@@ -63,6 +63,12 @@ export default function FollowupsDashboard() {
   }
   async function saveActivity() {
     if (!selected || !notes.trim() || saving) return;
+    if (result === "no_answer" && !nextContact) {
+      setError("Indica la fecha del próximo intento."); return;
+    }
+    if (nextContact && (!Number.isFinite(new Date(nextContact).getTime()) || new Date(nextContact).getTime() <= Date.now())) {
+      setError("La fecha del próximo contacto debe ser futura."); return;
+    }
     setSaving(true); setError("");
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -149,6 +155,7 @@ export default function FollowupsDashboard() {
             className="mt-1 block w-full rounded border p-2"/>
         </label>
         <button disabled={saving || !notes.trim() || (result==="no_answer" && !nextContact) ||
+          (Boolean(nextContact) && new Date(nextContact).getTime() <= Date.now()) ||
           ["completed","canceled","needs_assignment"].includes(selected.data.status)}
           onClick={()=>void saveActivity()} className="rounded bg-blue-700 px-4 py-2 text-white disabled:opacity-40">
           {saving ? "Guardando..." : "Guardar seguimiento"}
