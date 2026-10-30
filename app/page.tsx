@@ -19,6 +19,7 @@ import TicketDetailModal from "./components/TicketDetailModal";
 import PriorityStats from "./components/PriorityStats";
 import AdvisorStats from "./components/AdvisorStats";
 import ReportsDashboard from "./components/ReportsDashboard";
+import FollowupsDashboard from "./components/FollowupsDashboard";
 import ExportTicketsButton from "./components/ExportTicketsButton";
 import RecentActivity from "./components/RecentActivity";
 import AdvisorFormModal from "./components/AdvisorFormModal";
@@ -708,6 +709,9 @@ export default function HomePage() {
             </>
           )}
 
+          {activeSection === "seguimientos" && process.env.NEXT_PUBLIC_FOLLOWUPS_UI_ENABLED === "true" && (
+            <FollowupsDashboard />
+          )}
           {activeSection === "reportes" && (
             <ReportsDashboard tickets={tickets} advisors={advisorsList} />
           )}

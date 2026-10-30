@@ -6,6 +6,7 @@ import UserMenu from "@/app/components/UserMenu";
 import {
   BarChart3,
   ClipboardList,
+  CalendarClock,
   LayoutDashboard,
   PanelLeftClose,
   PanelLeftOpen,
@@ -33,6 +34,9 @@ type SidebarProps = {
 const menuItems = [
   { label: "Dashboard", key: "dashboard", icon: LayoutDashboard },
   { label: "Tickets", key: "tickets", icon: ClipboardList },
+  ...(process.env.NEXT_PUBLIC_FOLLOWUPS_UI_ENABLED === "true"
+    ? [{ label: "Seguimientos", key: "seguimientos", icon: CalendarClock }]
+    : []),
   { label: "Reportes", key: "reportes", icon: BarChart3 },
   { label: "Asesores", key: "asesores", adminOnly: true, icon: UserCog },
   {
