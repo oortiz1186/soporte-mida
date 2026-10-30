@@ -55,7 +55,12 @@ export default function FollowupsDashboard() {
     } catch (e) { setError(e instanceof Error ? e.message : "Error"); }
     finally { setLoading(false); }
   }, [page, filter]);
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    // Defer the async fetch to avoid a synchronous state update inside the effect.
+    const controller = new AbortController();
+    Promise.resolve().then(() => { if (!controller.signal.aborted) void refresh(); });
+    return () => controller.abort();
+  }, [refresh]);
   async function open(id: string) {
     setError("");
     try { setSelected(await api(`/api/followups/${id}`)); }
@@ -155,7 +160,6 @@ export default function FollowupsDashboard() {
             className="mt-1 block w-full rounded border p-2"/>
         </label>
         <button disabled={saving || !notes.trim() || (result==="no_answer" && !nextContact) ||
-          (Boolean(nextContact) && new Date(nextContact).getTime() <= Date.now()) ||
           ["completed","canceled","needs_assignment"].includes(selected.data.status)}
           onClick={()=>void saveActivity()} className="rounded bg-blue-700 px-4 py-2 text-white disabled:opacity-40">
           {saving ? "Guardando..." : "Guardar seguimiento"}
