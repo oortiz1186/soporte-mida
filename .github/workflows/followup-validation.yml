@@ -23,3 +23,25 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npm run build
+  database:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: synthetic
+          POSTGRES_DB: followup_test
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: synthetic
+      PGDATABASE: followup_test
+    steps:
+      - uses: actions/checkout@v4
+      - run: psql -v ON_ERROR_STOP=1 -f deploy/followups/test-schema.sql
+      - run: bash deploy/followups/build-migration-bundle.sh > /tmp/followup.sql
+      - run: psql -v ON_ERROR_STOP=1 -f /tmp/followup.sql
+      - run: psql -v ON_ERROR_STOP=1 -f deploy/followups/test-flow.sql
