@@ -1,4 +1,5 @@
 "use client";
+import {adminFetch} from "@/app/lib/admin-fetch";
 
 import { useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
@@ -169,7 +170,7 @@ export default function SystemSettings({
       return;
     }
 
-    const emailResponse = await fetch("/api/settings/email", {
+    const emailResponse = await adminFetch("/api/settings/email", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -211,7 +212,7 @@ export default function SystemSettings({
 
     setTestingSmtp(true);
 
-    const response = await fetch("/api/settings/email/test", {
+    const response = await adminFetch("/api/settings/email/test", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
