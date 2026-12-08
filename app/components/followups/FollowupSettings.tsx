@@ -1,0 +1,52 @@
+"use client";
+import {useEffect,useState} from "react";
+import {supabase} from "@/app/lib/supabase";
+type Settings={enabled:boolean;interval_months:number;include_historical:boolean;send_time:string;daily_advisor_limit:number;reminder_days:number;grouping_mode:string};
+type Template={template_key:string;subject:string;body:string};
+type Log={id:string;recipient:string;subject:string;status:string;created_at:string;error_message:string|null};
+async function api<T>(path:string,method="GET",body?:unknown):Promise<T>{
+ const {data:{session}}=await supabase.auth.getSession();
+ if(!session)throw new Error("Sesión no disponible");
+ const r=await fetch("/api/followups/"+path,{method,headers:{Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},body:body===undefined?undefined:JSON.stringify(body),cache:"no-store"});
+ const d=await r.json(); if(!r.ok)throw new Error(d.error||"Error de solicitud"); return d as T;
+}
+const field="border rounded-lg p-2 w-full text-slate-800";
+const button="bg-[#0F41A6] text-white rounded-lg px-4 py-2 disabled:opacity-50";
+export default function FollowupSettings(){
+ const [s,setS]=useState<Settings|null>(null);
+ const [templates,setTemplates]=useState<Template[]>([]);
+ const [preview,setPreview]=useState<{subject:string;html:string}|null>(null);
+ const [logs,setLogs]=useState<Log[]>([]);
+ const [to,setTo]=useState("");
+ const [busy,setBusy]=useState(false);
+ const [message,setMessage]=useState("");
+ async function run(fn:()=>Promise<void>){setBusy(true);setMessage("");try{await fn()}catch(e){setMessage(e instanceof Error?e.message:"Error")}finally{setBusy(false)}}
+ async function load(){const [settings,t,l]=await Promise.all([api<Settings>("settings"),api<Template[]>("templates"),api<Log[]>("logs")]);setS({...settings,send_time:settings.send_time.slice(0,5)});setTemplates(t);setLogs(l)}
+ useEffect(()=>{void run(load)},[]);
+ return <section className="space-y-5 text-slate-800">
+ <h2 className="text-2xl font-bold text-[#0F41A6]">Seguimiento de clientes</h2>
+ <p className="bg-amber-50 border border-amber-200 rounded-lg p-3">Automatización desactivada durante la validación. Las pruebas usan datos ficticios.</p>
+ {message&&<p role="status" className="border rounded-lg p-3">{message}</p>}
+ <button className={button} disabled={busy} onClick={()=>run(load)}>Actualizar</button>
+ {s&&<form className="bg-white border rounded-xl p-5 space-y-4" onSubmit={e=>{e.preventDefault();void run(async()=>{await api("settings","PATCH",s);setMessage("Configuración guardada")})}}>
+ <h3 className="font-bold">Configuración</h3>
+ <div className="grid sm:grid-cols-2 gap-4">
+ {([["interval_months","Meses después del cierre",1,36],["daily_advisor_limit","Máximo diario por asesor",1,100],["reminder_days","Días para recordatorio",1,90]] as const).map(([key,label,min,max])=><label key={key}>{label}<input className={field} type="number" min={min} max={max} required value={s[key]} onChange={e=>setS({...s,[key]:Number(e.target.value)})}/></label>)}
+ <label>Hora de envío<input className={field} type="time" required value={s.send_time} onChange={e=>setS({...s,send_time:e.target.value})}/></label>
+ <label>Agrupación<select className={field} value={s.grouping_mode} onChange={e=>setS({...s,grouping_mode:e.target.value})}><option value="company">Empresa y asesor</option><option value="company_product">Empresa, producto y asesor</option><option value="ticket">Ticket</option></select></label>
+ <label><input type="checkbox" checked={s.include_historical} onChange={e=>setS({...s,include_historical:e.target.checked})}/> Incluir históricos</label>
+ </div><button className={button} disabled={busy}>Guardar configuración</button></form>}
+ {templates.map((t,i)=><form key={t.template_key} className="bg-white border rounded-xl p-5 space-y-3" onSubmit={e=>{e.preventDefault();void run(async()=>{await api("templates","PATCH",t);setPreview(null);setMessage("Plantilla guardada")})}}>
+ <h3 className="font-bold">Plantilla: {t.template_key==="initial"?"Inicial":"Recordatorio"}</h3>
+ <label>Asunto<input className={field} required maxLength={200} value={t.subject} onChange={e=>setTemplates(old=>old.map((x,j)=>j===i?{...x,subject:e.target.value}:x))}/></label>
+ <label>Mensaje<textarea className={field} rows={5} required maxLength={5000} value={t.body} onChange={e=>setTemplates(old=>old.map((x,j)=>j===i?{...x,body:e.target.value}:x))}/></label>
+ <p className="text-sm">Variables: {"{{advisor}}, {{company}}, {{ticket}}, {{product}}, {{closedOn}}, {{dueOn}}"}</p>
+ <button className={button} disabled={busy}>Guardar plantilla</button></form>)}
+ <div className="bg-white border rounded-xl p-5 space-y-3"><h3 className="font-bold">Vista previa y prueba de correo</h3>
+ <button className={button} disabled={busy} onClick={()=>run(async()=>setPreview(await api("preview")))}>Previsualizar plantilla inicial guardada</button>
+ {preview&&<><p>{preview.subject}</p><iframe title="Vista previa de correo" sandbox="" srcDoc={preview.html} className="w-full h-96 border rounded"/></>}
+ <form className="space-y-2" onSubmit={e=>{e.preventDefault();if(window.confirm("¿Enviar un correo de prueba a "+to+"?"))void run(async()=>{const r=await api<{logged:boolean}>("test-email","POST",{to});setMessage(r.logged?"SMTP aceptó el correo de prueba":"SMTP aceptó el correo; revisar bitácora");setLogs(await api("logs"))})}}>
+ <label>Destinatario de prueba<input className={field} type="email" required value={to} onChange={e=>setTo(e.target.value)}/></label><button className={button} disabled={busy}>Enviar prueba</button></form></div>
+ <div className="bg-white border rounded-xl p-5 overflow-x-auto"><h3 className="font-bold mb-3">Bitácora (últimos 100 envíos)</h3><table className="w-full text-sm"><thead><tr>{["Fecha","Destinatario","Asunto","Estado","Detalle"].map(x=><th key={x} className="text-left p-2">{x}</th>)}</tr></thead><tbody>{logs.map(l=><tr key={l.id} className="border-t"><td className="p-2">{new Date(l.created_at).toLocaleString("es-MX")}</td><td>{l.recipient}</td><td>{l.subject}</td><td>{l.status}</td><td>{l.error_message}</td></tr>)}</tbody></table>{!logs.length&&<p>Sin envíos registrados.</p>}</div>
+ </section>
+}
