@@ -27,6 +27,7 @@ import CredentialsModal from "./components/CredentialsModal";
 import EditAdvisorModal from "./components/EditAdvisorModal";
 import Toast from "./components/Toast";
 import ConfirmDialog from "./components/ConfirmDialog";
+import MyFollowups from "./components/followups/MyFollowups";
 import FollowupSettings from "./components/followups/FollowupSettings";
 import AdvisorsManager from "./components/AdvisorsManager";
 
@@ -513,6 +514,7 @@ export default function HomePage() {
     >
       <div className="text-[#0F41A6]">
         <div className="max-w-7xl mx-auto space-y-6">
+          {activeSection === "my-followups" && <MyFollowups />}
           {activeSection === "followups" && advisor?.role === "admin" && <FollowupSettings />}
           {activeSection === "dashboard" && (
             <>
