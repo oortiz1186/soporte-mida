@@ -18,6 +18,7 @@ export default function FollowupSettings(){
  const [preview,setPreview]=useState<{subject:string;html:string}|null>(null);
  const [logs,setLogs]=useState<Log[]>([]);
  const [to,setTo]=useState("");
+ const [simulation,setSimulation]=useState<{total:number;missingDate:number;missingAdvisor:number;missingCompany:number;months:Record<string,number>;counts:Record<string,number>;includeHistorical:boolean}|null>(null);
  const [busy,setBusy]=useState(false);
  const [message,setMessage]=useState("");
  async function run(fn:()=>Promise<void>){setBusy(true);setMessage("");try{await fn()}catch(e){setMessage(e instanceof Error?e.message:"Error")}finally{setBusy(false)}}
@@ -36,6 +37,7 @@ export default function FollowupSettings(){
  <label>Agrupación<select className={field} value={s.grouping_mode} onChange={e=>setS({...s,grouping_mode:e.target.value})}><option value="company">Empresa y asesor</option><option value="company_product">Empresa, producto y asesor</option><option value="ticket">Ticket</option></select></label>
  <label><input type="checkbox" checked={s.include_historical} onChange={e=>setS({...s,include_historical:e.target.checked})}/> Incluir históricos</label>
  </div><button className={button} disabled={busy}>Guardar configuración</button></form>}
+ <div className="bg-white border rounded-xl p-5 space-y-3"><h3 className="font-bold">Simulación histórica</h3><p>Consulta de tickets cerrados con la configuración guardada; no crea registros ni envía correos. Conteo por ticket, antes de agrupar.</p><button className={button} disabled={busy} onClick={()=>run(async()=>setSimulation(await api("historical")))}>Simular históricos</button>{simulation&&<div className="space-y-2"><p>Total: {simulation.total} · Sin fecha: {simulation.missingDate} · Asesor no válido: {simulation.missingAdvisor} · Sin empresa vinculada: {simulation.missingCompany}</p><p>Históricos habilitados: {simulation.includeHistorical?"Sí":"No"}</p>{Object.entries(simulation.months).sort().map(([m,n])=><p key={m}>{m}: {n} servicios</p>)}{Object.entries(simulation.counts).map(([a,n])=><p key={a}>{a}: {n} servicios</p>)}</div>}</div>
  {templates.map((t,i)=><form key={t.template_key} className="bg-white border rounded-xl p-5 space-y-3" onSubmit={e=>{e.preventDefault();void run(async()=>{await api("templates","PATCH",t);setPreview(null);setMessage("Plantilla guardada")})}}>
  <h3 className="font-bold">Plantilla: {t.template_key==="initial"?"Inicial":"Recordatorio"}</h3>
  <label>Asunto<input className={field} required maxLength={200} value={t.subject} onChange={e=>setTemplates(old=>old.map((x,j)=>j===i?{...x,subject:e.target.value}:x))}/></label>
