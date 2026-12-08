@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+import { requireFollowupAdmin } from "@/app/lib/followups/authorization";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { decryptText } from "@/app/lib/crypto";
@@ -9,7 +11,7 @@ const supabaseAdmin = createClient(
 );
 
 function generateTempPassword() {
-  return `Mida-${Math.random().toString(36).slice(-8)}!2026`;
+  return `Mida-${randomBytes(18).toString("base64url")}!2026`;
 }
 
 async function sendAdvisorWelcomeEmail(params: {
@@ -85,6 +87,7 @@ async function sendAdvisorWelcomeEmail(params: {
 
 export async function POST(request: Request) {
   try {
+    if (!await requireFollowupAdmin(request)) return NextResponse.json({error:'No autorizado'},{status:403});
     const body = await request.json();
     const { id, user_id, name, email, role } = body;
 
