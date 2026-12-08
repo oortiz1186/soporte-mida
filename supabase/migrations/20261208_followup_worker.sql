@@ -11,7 +11,7 @@ begin
  where a.active and nullif(trim(a.email),'') is not null and z.status in ('scheduled','pending','rescheduled')
  and coalesce(z.next_contact_on,z.due_on)<=local_now::date
  and exists(select 1 from public.followup_tickets ft where ft.followup_id=z.id)
- and not exists(select 1 from public.followup_tickets ft join public.tickets t on t.id=ft.ticket_id where ft.followup_id=z.id and (t.status_id is distinct from 3 or t.closed_at is distinct from ft.closed_at or t.user_id is distinct from a.user_id))
+ and not exists(select 1 from public.followup_tickets ft join public.tickets t on t.id=ft.ticket_id where ft.followup_id=z.id and (t.status_id is distinct from 3 or t.closed_at is distinct from ft.closed_at))
  and (select count(*) from public.followup_email_logs e join public.followups q on q.id=e.followup_id where q.advisor_id=z.advisor_id and e.kind<>'test' and (e.created_at at time zone s.timezone)::date=local_now::date)<s.daily_advisor_limit
  order by coalesce(z.next_contact_on,z.due_on),z.id for update of z skip locked
  loop
