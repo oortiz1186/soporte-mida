@@ -1,4 +1,5 @@
 "use client";
+import {adminFetch} from "@/app/lib/admin-fetch";
 
 import { useEffect, useState } from "react";
 import CatalogsManager from "../app/components/settings/CatalogsManager";
@@ -284,7 +285,7 @@ export default function HomePage() {
   }
 
   async function updateAdvisor(advisor: Advisor) {
-    const response = await fetch("/api/advisors/update", {
+    const response = await adminFetch("/api/advisors/update", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -327,7 +328,7 @@ export default function HomePage() {
       confirmText: "Resetear contraseña",
       variant: "danger",
       onConfirm: async () => {
-        const response = await fetch("/api/advisors/reset-password", {
+        const response = await adminFetch("/api/advisors/reset-password", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
