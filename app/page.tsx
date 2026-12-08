@@ -260,10 +260,8 @@ export default function HomePage() {
       confirmText: nuevoEstado ? "Activar asesor" : "Desactivar asesor",
       variant: nuevoEstado ? "primary" : "danger",
       onConfirm: async () => {
-        const { error } = await supabase
-          .from("advisors")
-          .update({ active: nuevoEstado })
-          .eq("id", advisor.id);
+        const response = await adminFetch("/api/advisors/active",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:advisor.id,active:nuevoEstado})});
+        const error = !response.ok;
 
         if (error) {
           setConfirmDialog(null);
@@ -389,7 +387,7 @@ export default function HomePage() {
       const { data, error } = await supabase
         .from("advisors")
         .select("*")
-        .eq("email", user.email)
+        .eq("user_id", user.id)
         .eq("active", true)
         .single();
 
