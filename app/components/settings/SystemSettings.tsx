@@ -42,7 +42,6 @@ export default function SystemSettings({
   const [smtpPort, setSmtpPort] = useState("587");
   const [smtpUser, setSmtpUser] = useState("");
   const [smtpPassword, setSmtpPassword] = useState("");
-  const [savedSmtpPassword, setSavedSmtpPassword] = useState("");
   const [smtpSecure, setSmtpSecure] = useState(false);
   const [testingSmtp, setTestingSmtp] = useState(false);
   const [testEmailTo, setTestEmailTo] = useState("");
@@ -71,7 +70,6 @@ export default function SystemSettings({
   smtp_host,
   smtp_port,
   smtp_user,
-  smtp_password,
   smtp_secure
 `,
       )
@@ -103,8 +101,9 @@ export default function SystemSettings({
       setSmtpHost(data.smtp_host ?? "");
       setSmtpPort(String(data.smtp_port ?? 587));
       setSmtpUser(data.smtp_user ?? "");
-      setSmtpPassword(data.smtp_password ? "********" : "");
-      setSavedSmtpPassword(data.smtp_password ?? "");
+      const response=await adminFetch("/api/settings/email");
+      if(response.ok){const info=await response.json();setSmtpPassword(info.hasPassword?"********":"");}
+      else showToast("No se pudo verificar la configuración SMTP.","error");
       setSmtpSecure(Boolean(data.smtp_secure));
       onSessionTimeoutChange?.(Number(data.session_timeout_hours ?? 8));
     }
@@ -183,7 +182,6 @@ export default function SystemSettings({
         smtpPort,
         smtpUser,
         smtpPassword,
-        savedSmtpPassword,
         smtpSecure,
       }),
     });
@@ -218,6 +216,7 @@ export default function SystemSettings({
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
+        settingId,
         to: testEmailTo,
         emailFrom,
         emailFromName,
@@ -225,7 +224,6 @@ export default function SystemSettings({
         smtpPort,
         smtpUser,
         smtpPassword,
-        savedSmtpPassword,
         smtpSecure,
       }),
     });
