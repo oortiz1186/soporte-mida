@@ -172,7 +172,7 @@ export default function TicketDetailModal({
         client_email_3: clientEmail3.trim() || null,
         user_id: finalUserId,
         assigned_by: finalAdvisorName,
-        closed_at: statusId === 3 ? new Date().toISOString() : null,
+        closed_at: statusId === 3 ? (ticket.status_id === 3 && ticket.closed_at ? ticket.closed_at : new Date().toISOString()) : null,
         end_time: statusId === 3 ? new Date().toTimeString().slice(0, 8) : null,
         duration:
           statusId === 3 && ticket.created_at
