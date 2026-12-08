@@ -1,8 +1,10 @@
+import { requireFollowupAdmin } from "@/app/lib/followups/authorization";
 import { NextResponse } from "next/server";
 import nodemailer from "nodemailer";
 
 export async function POST(request: Request) {
   try {
+    if (!await requireFollowupAdmin(request)) return NextResponse.json({error:'No autorizado'},{status:403});
     const body = await request.json();
 
     const {
