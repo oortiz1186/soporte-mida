@@ -1,0 +1,10 @@
+[Unit]
+Description=Soporte MIDA followup worker
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/mida/followup-worker.env
+ExecStart=/usr/bin/curl --silent --show-error --fail --max-time 45 --config /etc/mida/followup-worker.curl
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
