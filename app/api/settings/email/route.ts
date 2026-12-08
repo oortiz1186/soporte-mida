@@ -1,3 +1,4 @@
+import { requireFollowupAdmin } from "@/app/lib/followups/authorization";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { encryptText } from "@/app/lib/crypto";
@@ -9,6 +10,7 @@ const supabaseServer = createClient(
 
 export async function POST(request: Request) {
   try {
+    if (!await requireFollowupAdmin(request)) return NextResponse.json({error:'No autorizado'},{status:403});
     const body = await request.json();
 
     const smtpPassword =
