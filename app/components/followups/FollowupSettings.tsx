@@ -1,4 +1,5 @@
 "use client";
+import ReassignFollowups from "./ReassignFollowups";
 import {useEffect,useState} from "react";
 import {supabase} from "@/app/lib/supabase";
 type Settings={enabled:boolean;interval_months:number;include_historical:boolean;send_time:string;daily_advisor_limit:number;reminder_days:number;grouping_mode:string};
@@ -52,5 +53,6 @@ export default function FollowupSettings(){
  <form className="space-y-2" onSubmit={e=>{e.preventDefault();if(window.confirm("¿Enviar un correo de prueba a "+to+"?"))void run(async()=>{const r=await api<{logged:boolean}>("test-email","POST",{to});setMessage(r.logged?"SMTP aceptó el correo de prueba":"SMTP aceptó el correo; revisar bitácora");setLogs(await api("logs"))})}}>
  <label>Destinatario de prueba<input className={field} type="email" required value={to} onChange={e=>setTo(e.target.value)}/></label><button className={button} disabled={busy}>Enviar prueba</button></form></div>
  <div className="bg-white border rounded-xl p-5 overflow-x-auto"><h3 className="font-bold mb-3">Bitácora (últimos 100 envíos)</h3><table className="w-full text-sm"><thead><tr>{["Fecha","Destinatario","Asunto","Estado","Detalle"].map(x=><th key={x} className="text-left p-2">{x}</th>)}</tr></thead><tbody>{logs.map(l=><tr key={l.id} className="border-t"><td className="p-2">{new Date(l.created_at).toLocaleString("es-MX")}</td><td>{l.recipient}</td><td>{l.subject}</td><td>{l.status}</td><td>{l.error_message}</td></tr>)}</tbody></table>{!logs.length&&<p>Sin envíos registrados.</p>}</div>
+ <ReassignFollowups />
  </section>
 }
