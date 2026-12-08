@@ -1,0 +1,27 @@
+begin;
+insert into advisors values ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000011','Advisor A','a@example.test',true,'soporte'),('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000022','Advisor B','b@example.test',true,'soporte');
+insert into ticket_companies values ('00000000-0000-0000-0000-000000000003');
+insert into tickets values ('00000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000003',null,3,now()-interval '7 months','Test','TEST-1','Example'),('00000000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000003',null,3,now()-interval '7 months','Test','TEST-2','Example');
+do $$ declare f uuid; j jsonb; begin
+if generate_support_followups()<>2 then raise exception 'Initial generation failed'; end if;
+if generate_support_followups()<>0 then raise exception 'Duplicate generation'; end if;
+if (select count(*) from followups)<>1 then raise exception 'Grouping failed'; end if;
+if claim_followup_email() is not null then raise exception 'Disabled gate failed'; end if;
+update followup_settings set enabled=true,send_time='00:00';
+update tickets set status_id=1 where ticket_number='TEST-2';
+if claim_followup_email() is not null then raise exception 'Reopened ticket gate failed'; end if;
+update tickets set status_id=3 where ticket_number='TEST-2';
+j:=claim_followup_email(); if j is null then raise exception 'Claim failed'; end if;
+if claim_followup_email() is not null then raise exception 'Duplicate claim'; end if;
+perform finish_followup_email((j->>'logId')::uuid,false,'Test');
+perform reconcile_followup_email((j->>'logId')::uuid,'00000000-0000-0000-0000-000000000011','sent','Synthetic confirmation');
+f:=(j->>'followupId')::uuid;
+perform reassign_followup(f,'00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000011','Synthetic transfer');
+perform record_followup_feedback('00000000-0000-0000-0000-000000000022',f,'phone','satisfied','Synthetic response',null);
+if (select status from followups where id=f)<>'completed' then raise exception 'Feedback failed'; end if;
+if has_column_privilege('authenticated','system_settings','smtp_password','SELECT') then raise exception 'SMTP secret exposed'; end if;
+if has_table_privilege('authenticated','advisors','UPDATE') then raise exception 'Advisor write exposed'; end if;
+if has_function_privilege('authenticated','public.claim_followup_email()','EXECUTE') then raise exception 'Worker exposed'; end if;
+raise notice 'All synthetic flow assertions passed';
+end $$;
+rollback;
