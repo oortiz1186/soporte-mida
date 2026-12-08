@@ -33,6 +33,7 @@ type SidebarProps = {
 const menuItems = [
   { label: "Dashboard", key: "dashboard", icon: LayoutDashboard },
   { label: "Tickets", key: "tickets", icon: ClipboardList },
+  { label: "Seguimientos", key: "followups", adminOnly: true, icon: ClipboardList },
   { label: "Reportes", key: "reportes", icon: BarChart3 },
   { label: "Asesores", key: "asesores", adminOnly: true, icon: UserCog },
   {
