@@ -1,13 +1,16 @@
+import { randomBytes } from "node:crypto";
+import { requireFollowupAdmin } from "@/app/lib/followups/authorization";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
 export async function POST(request: Request) {
   try {
+    if (!await requireFollowupAdmin(request)) return NextResponse.json({error:'No autorizado'},{status:403});
     const body = await request.json();
 
     const { name, email, role } = body;
 
-    if (!name || !email || !role) {
+    if (!name || !email || !['admin','soporte'].includes(role)) {
       return NextResponse.json(
         { error: "Nombre, correo y rol son obligatorios." },
         { status: 400 },
@@ -26,7 +29,7 @@ export async function POST(request: Request) {
 
     const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey);
 
-    const tempPassword = `Mida-${Math.random().toString(36).slice(-8)}!2026`;
+    const tempPassword = `Mida-${randomBytes(18).toString("base64url")}!2026`;
 
     const { data: authData, error: authError } =
       await supabaseAdmin.auth.admin.createUser({
