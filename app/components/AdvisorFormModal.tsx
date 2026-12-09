@@ -1,4 +1,5 @@
 "use client";
+import { adminFetch } from "@/app/lib/admin-fetch";
 
 import { useEffect, useState } from "react";
 
@@ -48,7 +49,7 @@ export default function AdvisorFormModal({
     try {
       setLoading(true);
 
-      const response = await fetch("/api/advisors/create", {
+      const response = await adminFetch("/api/advisors/create", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
